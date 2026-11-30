@@ -56,7 +56,9 @@ internal interface IFlociControlPlaneContainer
 /// </remarks>
 internal sealed class FlociControlPlane
 {
-    private static readonly HttpClient DefaultHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
+    // HttpClient's default 100 s timeout: a state reset that tears down sibling containers can be slow.
+    // Readiness probes pass their own short-timeout client.
+    private static readonly HttpClient DefaultHttp = new();
 
     private readonly HttpClient _http;
 
@@ -169,9 +171,14 @@ internal sealed class FlociControlPlane
 
             // Per path: an undecided image (floci-az before 0.18.0 serves /_floci/health but not this)
             // tries the legacy path, and is legacy only if that path is there.
-            if (Mode == ControlPlaneMode.Contract || legacy is null || legacy == contract)
+            if (Mode == ControlPlaneMode.Contract || legacy == contract)
             {
                 throw ResetFailed(response.StatusCode, contract);
+            }
+
+            if (legacy is null)
+            {
+                throw NoReset(contract);
             }
 
             using var retry = await PostAsync(baseUrl, legacy, ct).ConfigureAwait(false);
@@ -191,7 +198,7 @@ internal sealed class FlociControlPlane
 
         if (legacy is null)
         {
-            throw new NotSupportedException($"This {Product} image has no state reset; {contract} needs a newer image.");
+            throw NoReset(contract);
         }
 
         using var fallback = await PostAsync(baseUrl, legacy, ct).ConfigureAwait(false);
@@ -265,6 +272,9 @@ internal sealed class FlociControlPlane
 
     private static string Url(string baseUrl, string path) => baseUrl.TrimEnd('/') + path;
 
+    private NotSupportedException NoReset(string contract) =>
+        new($"This {Product} image has no state reset; {contract} needs a newer image.");
+
     private static InvalidOperationException ResetFailed(HttpStatusCode status, string path) =>
         new($"State reset failed with HTTP {(int)status} at {path}.");
 
@@ -313,7 +323,7 @@ internal sealed class FlociControlPlane
 
             Observe(path, Cloud.LegacyPaths.Health, response.StatusCode);
         }
-        catch (HttpRequestException)
+        catch (Exception exception) when (exception is HttpRequestException || (exception is TaskCanceledException && !ct.IsCancellationRequested))
         {
             // Undecided; the call itself reports the failure.
         }

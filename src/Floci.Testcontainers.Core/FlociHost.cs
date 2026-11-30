@@ -139,6 +139,8 @@ public static class FlociHost
     /// <param name="endpoint">The emulator's base URL.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes once the state is reset.</returns>
+    /// <exception cref="NotSupportedException">The image predates the contract and the descriptor has no legacy reset path.</exception>
+    /// <exception cref="InvalidOperationException">The emulator did not answer with a 2xx.</exception>
     public static Task ResetAsync(CloudDescriptor cloud, string endpoint, CancellationToken ct = default)
     {
         return new FlociControlPlane(cloud).ResetAsync(endpoint, ct);

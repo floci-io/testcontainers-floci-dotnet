@@ -312,11 +312,68 @@ public sealed class ControlPlaneTest
     {
 #pragma warning disable CS0618 // The obsolete constructor is what is under test.
         var cloud = new CloudDescriptor("x", 1, "FLOCI_X_", "/_x/health", "/_x/reset", Array.Empty<SocketService>());
-        Assert.Equal("/_floci/health", cloud.HealthPath);
+        Assert.Equal("/_x/health", cloud.HealthPath);
+        Assert.Equal("/_x/reset", cloud.ResetPath);
+        Assert.Null(new CloudDescriptor("x", 1, "FLOCI_X_", "/_x/health", null, Array.Empty<SocketService>()).ResetPath);
 #pragma warning restore CS0618
 
         Assert.Equal(new ControlPlanePaths("/_x/health", null, "/_x/reset", null), cloud.LegacyPaths);
         Assert.Same(ControlPlanePaths.Contract, cloud.ContractPaths);
+    }
+
+    [Fact]
+    public void TheFormerDescriptorApiStillCompilesAndBehaves()
+    {
+#pragma warning disable CS0618 // The former API is what is under test.
+        // Named arguments of the former primary constructor.
+        var cloud = new CloudDescriptor(
+            Name: "x",
+            Port: 1,
+            EnvPrefix: "FLOCI_X_",
+            HealthPath: "/_x/health",
+            ResetPath: "/_x/reset",
+            SocketServices: Array.Empty<SocketService>());
+
+        // Six-value deconstruction.
+        var (name, port, prefix, health, reset, services) = cloud;
+        Assert.Equal(("x", (ushort)1, "FLOCI_X_", "/_x/health", "/_x/reset"), (name, port, prefix, health, reset));
+        Assert.Empty(services);
+
+        // with expressions on the former path properties.
+        var moved = cloud with { HealthPath = "/_y/health", ResetPath = null };
+        Assert.Equal(new ControlPlanePaths("/_y/health", null, null, null), moved.LegacyPaths);
+        Assert.Equal("/_y/health", moved.HealthPath);
+        Assert.Null(moved.ResetPath);
+#pragma warning restore CS0618
+
+        Assert.Equal(new ControlPlanePaths("/_x/health", null, "/_x/reset", null), cloud.LegacyPaths);
+        Assert.Equal(cloud, new CloudDescriptor("x", 1, "FLOCI_X_", cloud.LegacyPaths, cloud.SocketServices));
+    }
+
+    [Fact]
+    public async Task AnImageWithNeitherResetIsNotSupported()
+    {
+#pragma warning disable CS0618 // A descriptor built the former way, with no reset path.
+        var cloud = new CloudDescriptor("x", 1, "FLOCI_X_", "/_floci/health", null, Array.Empty<SocketService>());
+#pragma warning restore CS0618
+        using var server = new StubServer { ["GET /_floci/health"] = (200, "{\"status\":\"UP\"}") };
+
+        var failure = await Assert.ThrowsAsync<NotSupportedException>(() => FlociHost.ResetAsync(cloud, server.Url));
+
+        Assert.Contains("no state reset", failure.Message);
+        Assert.Equal(new[] { "POST /_floci/state/reset" }, server.Requests);
+    }
+
+    [Fact]
+    public async Task ALegacyImageWithNoResetPathIsNotSupported()
+    {
+        using var server = new StubServer { ["GET /_floci-oci/health"] = (200, "{\"status\":\"UP\"}") };
+        var plane = new FlociControlPlane(Cloud("oci", 4599, new ControlPlanePaths("/_floci-oci/health", null, null, null)));
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => plane.ResetAsync(server.Url));
+
+        Assert.Equal(ControlPlaneMode.Legacy, plane.Mode);
+        Assert.DoesNotContain(server.Requests, request => request.StartsWith("POST", StringComparison.Ordinal));
     }
 
     private static CloudDescriptor Cloud(string name, ushort port, ControlPlanePaths legacy) =>
