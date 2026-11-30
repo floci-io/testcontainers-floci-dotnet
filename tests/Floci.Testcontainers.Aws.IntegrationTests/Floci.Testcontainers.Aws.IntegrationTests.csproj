@@ -8,6 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- AWSSDK.Extensions.CborProtocol pulls System.Formats.Cbor 9.0.5, affected by GHSA-vmv3-wvjp-wqpj; pin the patched release. -->
+    <PackageReference Include="System.Formats.Cbor" Version="9.0.24" />
     <PackageReference Include="AWSSDK.CertificateManager" Version="4.0.103" />
     <PackageReference Include="AWSSDK.APIGateway" Version="4.0.101.7" />
     <PackageReference Include="AWSSDK.BCMDataExports" Version="4.0.101.14" />
