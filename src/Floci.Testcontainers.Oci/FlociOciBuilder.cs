@@ -320,8 +320,7 @@ public sealed class FlociOciBuilder : ContainerBuilder<FlociOciBuilder, FlociOci
         return base.Init()
             .WithPortBinding(FlociOciPort, true)
             .WithEnvironment(OciCloud.Descriptor.EnvPrefix + "TLS_HTTPS_PORT", "0")
-            .WithWaitStrategy(Wait.ForUnixContainer()
-                .UntilHttpRequestIsSucceeded(request => request.ForPath(OciCloud.Descriptor.HealthPath).ForPort(FlociOciPort)));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(FlociReadiness.UntilHealthy(OciCloud.Descriptor)));
     }
 
     /// <summary>

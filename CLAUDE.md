@@ -7,8 +7,11 @@ Intended to be contributed upstream to the `floci-io` org.
 ## Layout
 
 - `src/Floci.Testcontainers.Core/` — the cloud-independent core (package `Floci.Testcontainers.Core`)
-  - `CloudDescriptor` / `SocketService` — one emulator's facts as data (port, env prefix, health and
-    reset paths, the services that need the Docker socket)
+  - `CloudDescriptor` / `SocketService` — one emulator's facts as data (port, env prefix, the
+    control-plane paths (`ContractPaths`, the same `/_floci` set for every cloud, and the cloud's
+    `LegacyPaths`), the services that need the Docker socket)
+  - `FlociControlPlane` (internal) — the `/_floci` contract with the legacy fallback, kept per
+    container; `FlociReadiness.UntilHealthy` is the detecting readiness wait (see "Control plane")
   - `FlociHost` — host Docker socket path and state reset
   - `FlociServiceConfig` — base record for per-service config
 - `src/Floci.Testcontainers.Aws/` — the AWS module (package `Floci.Testcontainers.Aws`)
@@ -77,8 +80,8 @@ once `dotnet test` is green.
 
 ## Azure (`Floci.Testcontainers.Az`)
 
-Starts `floci/floci-az` (port 4577, prefix `FLOCI_AZ_`, health `/_floci/health`, reset
-`POST /_admin/reset`). Same triad with an `Az` infix (`FlociAzConfiguration` / `FlociAzBuilder` /
+Starts `floci/floci-az` (port 4577, prefix `FLOCI_AZ_`, control plane as in "Control plane" below;
+images before 0.18.0 reset at `POST /_admin/reset`, answering 204). Same triad with an `Az` infix (`FlociAzConfiguration` / `FlociAzBuilder` /
 `FlociAzContainer`) so a test project can reference both clouds; `AzCloud` holds the descriptor and
 the identity defaults. The Java reference is `testcontainers-floci/testcontainers-floci-az`; the
 service list and tokens come from `ServicesConfig` in `floci-az`'s `EmulatorConfig.java`.
@@ -110,13 +113,14 @@ service list and tokens come from `ServicesConfig` in `floci-az`'s `EmulatorConf
   `AppConfigConfig`), since `Floci.Testcontainers.Aws` already has an `AppConfigConfig` and both
   namespaces are meant to be imported together; and `PolicyConfig` (`FLOCI_AZ_SERVICES_POLICY_ENABLED`),
   which the emulator has and Java does not yet.
-- Image: tests use `TestImages.FlociAz` (`floci/floci-az:0.15.0`); keep it in sync with
-  `.github/docker-images.txt`.
+- Image: tests use `TestImages.FlociAz` (`floci/floci-az:0.18.0`, the first with the contract) and
+  `TestImages.FlociAzPreContract` (`floci/floci-az:0.15.0`, fallback tests only); keep both in sync
+  with `.github/docker-images.txt`.
 
 ## GCP (`Floci.Testcontainers.Gcp`)
 
-Starts `floci/floci-gcp` (port 4588, prefix `FLOCI_GCP_`, health `/_floci-gcp/health`, reset
-`POST /_floci-gcp/state/reset`). Triad with a `Gcp` infix (`FlociGcpConfiguration` / `FlociGcpBuilder` /
+Starts `floci/floci-gcp` (port 4588, prefix `FLOCI_GCP_`, control plane as in "Control plane" below;
+images before 0.14.0 serve it under `/_floci-gcp`). Triad with a `Gcp` infix (`FlociGcpConfiguration` / `FlociGcpBuilder` /
 `FlociGcpContainer`); `GcpCloud` holds the descriptor and the default project. **There is no Java
 reference**: the source of truth is `ServicesConfig` in `floci-gcp`'s `EmulatorConfig.java` and its
 `docs/`, read at the pinned tag.
@@ -147,13 +151,14 @@ reference**: the source of truth is `ServicesConfig` in `floci-gcp`'s `EmulatorC
 - **Integration tests set process environment variables**: `FlociGcpFixture` applies
   `GetEmulatorEnv()` to the test process so clients are built with emulator detection, which is only
   safe because the suite runs serially.
-- Image: tests use `TestImages.FlociGcp` (`floci/floci-gcp:0.11.0`); keep it in sync with
-  `.github/docker-images.txt`.
+- Image: tests use `TestImages.FlociGcp` (`floci/floci-gcp:0.14.0`, the first with the contract) and
+  `TestImages.FlociGcpPreContract` (`floci/floci-gcp:0.11.0`, fallback tests only); keep both in sync
+  with `.github/docker-images.txt`.
 
 ## OCI (`Floci.Testcontainers.Oci`)
 
-Starts `floci/floci-oci` (port 4599, prefix `FLOCI_OCI_`, health `/_floci-oci/health`, reset
-`POST /_floci-oci/state/reset`). Triad with an `Oci` infix; `OciCloud` holds the descriptor and the
+Starts `floci/floci-oci` (port 4599, prefix `FLOCI_OCI_`, control plane as in "Control plane" below;
+images before 0.7.0 serve it under `/_floci-oci`, with no TLS certificate endpoint). Triad with an `Oci` infix; `OciCloud` holds the descriptor and the
 identity defaults. **There is no Java reference**: the source of truth is `ServicesConfig` in
 `floci-oci`'s `EmulatorConfig.java` and its `docs/`, read at the pinned tag.
 
@@ -178,20 +183,56 @@ identity defaults. **There is no Java reference**: the source of truth is `Servi
   answers 404 `NamespaceNotFound`: a client signing as another tenancy asks `GetNamespace` for its own.
 - **`FLOCI_OCI_AUTH_REQUIRE_SIGNATURE=true` cannot be used with this container on 0.4.2**: the emulator
   then answers 401 on its own exempt paths (`/health`, `/_floci-oci/*`), so the readiness wait never
-  succeeds. It is an emulator bug; do not work around it here. That is why no test enables it.
+  succeeds. It is an emulator bug; do not work around it here. That is why no test enables it. (A 401
+  on `/_floci/health` counts as a contract image that is not ready yet, so the wait keeps polling it.)
 - **OCI SDK for .NET gotcha**: `client.SetEndpoint(...)` alone is not enough. The client built from a
   region keeps that region's endpoint template and prefers it per request, so `ObjectStorageClient`
   148.1.0 called Oracle's real endpoint (401 "The required information to complete authentication was
   not provided"). Follow it with `client.SetRealmSpecificEndpointTemplate(null)`, as `OciSdk` in the
   integration tests does.
-- **No TLS helpers**: floci-oci 0.4.2 can serve HTTPS (`FLOCI_OCI_TLS_ENABLED`) but has no endpoint to
-  fetch its self-signed certificate from (floci-az and floci-gcp have `/…/tls-cert`), so there is no
-  `WithTls` / `GetHttpsEndpoint` here yet. `Build()` still adds the core's HTTPS wait when
-  `FLOCI_OCI_TLS_ENABLED=true` is set through `WithEnvironment`; `TlsServiceTest` covers that.
+- **TLS**: no `WithTls` / `GetHttpsEndpoint` yet; TLS is switched on with
+  `WithEnvironment("FLOCI_OCI_TLS_ENABLED", "true")`, and `Build()` then adds the core's HTTPS wait
+  (`TlsServiceTest`). `GetTlsCertificateAsync()` reads `/_floci/tls-cert` (0.7.0+); on older images,
+  which have no certificate endpoint, it reports the certificate as not available.
 - **Type names that clash with another cloud package carry the cloud prefix**: `OciFunctionsConfig`,
   `OciKmsConfig`, `OciQueueConfig`. The builder methods stay `WithFunctions`, `WithKms`, `WithQueue`.
-- Image: tests use `TestImages.FlociOci` (`floci/floci-oci:0.5.0`); keep it in sync with
-  `.github/docker-images.txt`.
+- Image: tests use `TestImages.FlociOci` (`floci/floci-oci:0.7.0`, the first with the contract) and
+  `TestImages.FlociOciPreContract` (`floci/floci-oci:0.5.0`, fallback tests only); keep both in sync
+  with `.github/docker-images.txt`.
+
+## Control plane
+
+Every cloud calls the same contract (`ControlPlanePaths.Contract`):
+
+| Purpose | Contract path | Legacy fallback on 404 (`<Cloud>.Descriptor.LegacyPaths`) |
+|---|---|---|
+| Health / readiness | `GET /_floci/health` | aws, az: same path. gcp `/_floci-gcp/health`, oci `/_floci-oci/health` |
+| Hook-aware readiness | `GET /_floci/init` | gcp `/_floci-gcp/init`, oci `/_floci-oci/init`, az none. Declared only: no .NET wait uses init |
+| State reset | `POST /_floci/state/reset` (any 2xx) | az `/_admin/reset` (204), gcp `/_floci-gcp/state/reset`, oci `/_floci-oci/state/reset` |
+| TLS certificate | `GET /_floci/tls-cert` | aws `/_floci/ca.pem`, gcp `/_floci-gcp/tls-cert`, oci none ("not available") |
+
+- **Detection, once per container** (`FlociControlPlane`, created by each container and found by the
+  readiness wait through the internal `IFlociControlPlaneContainer`): the first answer on a contract
+  path whose legacy path differs decides. 404 means legacy, anything else (200, 503 `DOWN`, 401)
+  contract; a connection error decides nothing. The readiness wait polls `/_floci/health` and, after a
+  404, the legacy health path (a 404 there keeps it retrying).
+- **Per path on aws and az** (a refinement found during implementation): their older images already answer
+  `/_floci/health`, so health cannot tell. A 404 on another contract path with a legacy entry retries
+  that entry (az reset `/_admin/reset`, aws certificate `/_floci/ca.pem`), which is kept for the
+  container's life only if it answers something other than 404.
+- **A 503 is a contract `DOWN` only with a JSON `status` of `UP` or `DOWN`** (second refinement): an
+  older floci-gcp with GCS off answers `/_floci/health` with a Google 503. Any other 503 asks the
+  legacy health path (gcp, oci), and a non-404 answer there switches to legacy; aws and az keep waiting.
+- **The TLS certificate never decides the mode**: a contract image answers 404 on `/_floci/tls-cert`
+  while TLS is off. The AWS getter (like Java's `getTlsCertificate`) throws "TLS is not enabled" without
+  a request unless `FLOCI_TLS_ENABLED=true` is set; with TLS on, a 404 means a pre-contract image and it
+  falls back to `/_floci/ca.pem`.
+- **`cloud` check**: a health body naming another cloud fails the wait with
+  `port 4566 answered as floci-az, expected floci (aws).`
+- **Pre-contract images stay covered**: `ControlPlaneFallbackTest` in each integration project starts
+  `TestImages.*PreContract`, resets and reads the certificate. `ControlPlaneTest` (Aws.Tests) covers the
+  rules against a stub server. Drop the fallback by deleting `LegacyPaths` and the mode logic once the
+  oldest supported image serves the contract.
 
 ## Conventions & decisions (do not relitigate)
 
@@ -209,8 +250,11 @@ identity defaults. **There is no Java reference**: the source of truth is `Servi
   only when enabled. Top-level: `FLOCI_DEFAULT_REGION` / `FLOCI_DEFAULT_ACCOUNT_ID` /
   `FLOCI_DEFAULT_AVAILABILITY_ZONE`. Verified against the running image — match Java keys exactly.
 - Endpoint is `GetEndpoint()` (`http://host:mappedPort/`); credentials are dummy `test`/`test`.
-- Image: pinned `floci/floci:2.3.0` (the `FlociBuilder` default and `TestImages.Floci`; keep the
-  two in sync, and in sync with `.github/docker-images.txt` for the CI cache), port 4566, native arm64.
+- Image: the integration tests run on `TestImages.Floci` (`floci/floci:2.6.0`, the first with the
+  `/_floci` contract) and the fallback tests on `TestImages.FlociPreContract` (`floci/floci:2.3.0`);
+  keep both in sync with `.github/docker-images.txt` (the CI cache). The `[Obsolete]` `FlociBuilder`
+  default is still `floci/floci:2.3.0`, which works through the fallback; moving it is a Lead call.
+  Port 4566, native arm64.
 
 ## Gotchas
 

@@ -53,6 +53,18 @@ public sealed class CodeBuildServiceTest : IAsyncLifetime
         // spawns a build container, executes the buildspec, and reports the terminal status. A
         // tiny alpine image keeps the build container pull cheap. (Verified separately that a
         // failing buildspec yields FAILED, so SUCCEEDED genuinely reflects buildspec execution.)
+        // A build runs as its project's service role, which has to exist (floci/floci 2.6.0+).
+        using var iam = new Amazon.IdentityManagement.AmazonIdentityManagementServiceClient(
+            _floci.AccessKey,
+            _floci.SecretKey,
+            new Amazon.IdentityManagement.AmazonIdentityManagementServiceConfig { ServiceURL = _floci.GetEndpoint(), AuthenticationRegion = _floci.Region });
+        await iam.CreateRoleAsync(new Amazon.IdentityManagement.Model.CreateRoleRequest
+        {
+            RoleName = "codebuild-role",
+            AssumeRolePolicyDocument = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\","
+                + "\"Principal\":{\"Service\":\"codebuild.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}",
+        });
+
         await cb.CreateProjectAsync(new CreateProjectRequest
         {
             Name = ProjectName,

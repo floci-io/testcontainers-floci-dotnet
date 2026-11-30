@@ -185,7 +185,7 @@ The Docker socket, the resource namespace and sibling cleanup work as described 
 `WithLogLevel(level)`, `WithResourceNamespace`, `WithDockerSocket(path)` and `WithoutDockerSocket()`.
 The builder always sets `FLOCI_AZ_DOCKER_ENDPOINT_MODE=published` (so the addresses the emulator
 reports for its sibling containers are reachable from the test) and `FLOCI_AZ_TLS_HTTPS_PORT=0`;
-`WithEnvironment` overrides either. Readiness polls `/_floci/health` on port 4577.
+`WithEnvironment` overrides either. Readiness polls the [control plane](#control-plane)'s health on port 4577.
 
 ### GCP
 
@@ -251,7 +251,7 @@ The Docker socket, the resource namespace and sibling cleanup work as described 
 [Container-based services](#container-based-services). Other builder options: `WithProjectId(id)`,
 `WithTls()`, `WithLogLevel(level)`, `WithResourceNamespace`, `WithDockerSocket(path)` and
 `WithoutDockerSocket()`. The builder always sets `FLOCI_GCP_TLS_HTTPS_PORT=0`; `WithEnvironment`
-overrides it. Readiness polls `/_floci-gcp/health` on port 4588, over HTTPS as well once `WithTls()` is
+overrides it. Readiness polls the [control plane](#control-plane)'s health on port 4588, over HTTPS as well once `WithTls()` is
 set, so HTTPS clients can connect as soon as `StartAsync` returns.
 
 ### OCI
@@ -290,6 +290,7 @@ await client.CreateBucket(new CreateBucketRequest
 | `GetPrivateKeyPem()`                       | Throwaway 2048-bit RSA key (PEM), generated once per container    | —                                          |
 | `GetConfigFileContents(keyFile, profile)`  | An `~/.oci/config` profile with the values above                  | profile `DEFAULT`                          |
 | `ResourceNamespace`                        | Prefix of the sibling containers' names                           | `tc-` + 8 hex                              |
+| `GetTlsCertificateAsync()`                 | PEM certificate HTTPS clients have to trust (needs `FLOCI_OCI_TLS_ENABLED=true`; floci-oci 0.7.0+) | —            |
 | `ResetAsync()`                             | Wipes all emulator state without restarting                       | —                                          |
 
 The endpoint is not part of an OCI config file, so set `GetEndpoint()` on every client (or pass it to
@@ -312,8 +313,8 @@ The Docker socket, the resource namespace and sibling cleanup work as described 
 `WithTenancyId(ocid)`, `WithNamespace(name)`, `WithPrivateKeyPem(pem)` (hand out your own key instead
 of a generated one), `WithLogLevel(level)`, `WithResourceNamespace`,
 `WithDockerSocket(path)` and `WithoutDockerSocket()`. The builder always sets
-`FLOCI_OCI_TLS_HTTPS_PORT=0`; `WithEnvironment` overrides it. Readiness polls `/_floci-oci/health`
-on port 4599.
+`FLOCI_OCI_TLS_HTTPS_PORT=0`; `WithEnvironment` overrides it. Readiness polls the
+[control plane](#control-plane)'s health on port 4599.
 
 ## Service configuration
 
@@ -384,12 +385,33 @@ names, so parallel test runs never collide. A few practical notes when using the
 | `SecretKey`           | AWS secret key                                                     | `test`         |
 | `ResourceNamespace`   | Prefix of the sibling containers' names                            | `tc-` + 8 hex  |
 | `ResetAsync()`        | Wipes all emulator state without restarting (Floci 1.5.29+)        | —              |
+| `GetTlsCertificateAsync()` | PEM certificate HTTPS clients have to trust (needs `FLOCI_TLS_ENABLED=true`) | — |
 
 Builder options beyond the per-service configs: `WithRegion`, `WithAccountId`, `WithAvailabilityZone`,
 `WithResourceNamespace`, `WithDockerSocket(path)` and `WithoutDockerSocket()`.
 
-Readiness is determined by polling Floci's `/_floci/health` endpoint on port 4566, which is
-mapped to a random host port.
+Readiness is determined by polling the [control plane](#control-plane)'s health on port 4566, which
+is mapped to a random host port.
+
+### Control plane
+
+Every cloud's container talks to the same control-plane contract under `/_floci`:
+
+| Purpose            | Contract path              | Used by                                           |
+|--------------------|----------------------------|---------------------------------------------------|
+| Health / readiness | `GET /_floci/health`       | the readiness wait (200 = ready)                  |
+| State reset        | `POST /_floci/state/reset` | `ResetAsync()`; any 2xx answer is success         |
+| TLS certificate    | `GET /_floci/tls-cert`     | `GetTlsCertificateAsync()`                        |
+
+The contract ships in floci/floci 2.6.0, floci-az 0.18.0, floci-gcp 0.14.0 and floci-oci 0.7.0.
+Older images keep working: when a contract path answers 404, the container switches to that cloud's
+legacy paths for the rest of its life (GCP `/_floci-gcp/*`, OCI `/_floci-oci/*`, Azure reset
+`/_admin/reset`, AWS certificate `/_floci/ca.pem`; on AWS and Azure, whose older images already serve
+`/_floci/health`, this is decided per path). OCI images before 0.7.0 have no certificate
+endpoint, so `GetTlsCertificateAsync()` reports it as not available there. When the health answer
+names a different cloud (`"cloud": "az"` where AWS was expected), the wait fails with a message such
+as `port 4566 answered as floci-az, expected floci (aws).`; a 503 whose JSON `status` is `DOWN` means
+not ready yet.
 
 ## Docker image tags
 
@@ -412,7 +434,8 @@ version in favour of always passing the image, so new code should not rely on th
 `new FlociAzBuilder("floci/floci-az:latest")`, `new FlociGcpBuilder("floci/floci-gcp:latest")` or
 `new FlociOciBuilder("floci/floci-oci:latest")`.
 
-The tag this repository's integration tests run against is declared in
+The tags this repository's integration tests run against (a release with the `/_floci` control
+plane for the whole suite, and an older one for the control-plane fallback tests) are declared in
 [`TestImages.cs`](https://github.com/floci-io/testcontainers-floci-dotnet/blob/main/tests/Floci.Testcontainers.Aws.IntegrationTests/TestImages.cs)
 (Azure: [`TestImages.cs`](https://github.com/floci-io/testcontainers-floci-dotnet/blob/main/tests/Floci.Testcontainers.Az.IntegrationTests/TestImages.cs),
 GCP: [`TestImages.cs`](https://github.com/floci-io/testcontainers-floci-dotnet/blob/main/tests/Floci.Testcontainers.Gcp.IntegrationTests/TestImages.cs),

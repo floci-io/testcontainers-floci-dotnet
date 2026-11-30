@@ -1,16 +1,28 @@
 # Docker Hub images the integration suite pulls at test time — either the Floci gateway image
 # itself or sibling containers Floci spawns. They are cached (docker save/load) in CI so test
 # runs don't hit Docker Hub's anonymous pull rate limit. One image:tag per line; '#' comments and
-# blank lines are ignored. Keep floci/floci in sync with TestImages.Floci, floci/floci-az with
-# TestImages.FlociAz, floci/floci-gcp with TestImages.FlociGcp and floci/floci-oci with
-# TestImages.FlociOci.
+# blank lines are ignored. Each Floci emulator is pinned twice, and each pin is declared once here
+# and mirrored in the TestImages.cs of its integration test project; keep the two in sync.
 #
 # ECR images (public.ecr.aws/lambda/*, public.ecr.aws/docker/library/alpine) are intentionally
 # omitted: they don't count against Docker Hub limits.
+
+# Contract images: releases that serve the /_floci control plane. The
+# whole integration suite runs on these. TestImages.Floci, .FlociAz, .FlociGcp, .FlociOci.
+floci/floci:2.6.0
+floci/floci-az:0.18.0
+floci/floci-gcp:0.14.0
+floci/floci-oci:0.7.0
+
+# Pre-contract images: releases before /_floci, for the control-plane fallback tests
+# (ControlPlaneFallbackTest) only. TestImages.FlociPreContract, .FlociAzPreContract,
+# .FlociGcpPreContract, .FlociOciPreContract.
 floci/floci:2.3.0
 floci/floci-az:0.15.0
 floci/floci-gcp:0.11.0
 floci/floci-oci:0.5.0
+
+# Sibling images Floci spawns.
 postgres:16-alpine
 opensearchproject/opensearch:2.19.5
 tinkerpop/gremlin-server:3.7.3

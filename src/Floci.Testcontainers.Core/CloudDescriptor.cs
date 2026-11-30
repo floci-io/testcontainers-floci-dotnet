@@ -51,18 +51,65 @@ public sealed record SocketService(string Token, bool Mockable = false, string? 
 /// <param name="Name">Short cloud name, e.g. <c>aws</c>.</param>
 /// <param name="Port">The emulator's single edge port.</param>
 /// <param name="EnvPrefix">Prefix of every setting, e.g. <c>FLOCI_</c> or <c>FLOCI_AZ_</c>.</param>
-/// <param name="HealthPath">HTTP path that answers 200 once the emulator is ready.</param>
-/// <param name="ResetPath">HTTP path that wipes all emulator state on POST, or <see langword="null" />.</param>
+/// <param name="LegacyPaths">
+/// The control-plane paths of the cloud's images that predate the <c>/_floci</c> contract. They are
+/// used only once a contract path has answered 404, see <see cref="ContractPaths" />.
+/// </param>
 /// <param name="SocketServices">Services that need the host Docker socket.</param>
 [PublicAPI]
 public sealed record CloudDescriptor(
     string Name,
     ushort Port,
     string EnvPrefix,
-    string HealthPath,
-    string? ResetPath,
+    ControlPlanePaths LegacyPaths,
     IReadOnlyList<SocketService> SocketServices)
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CloudDescriptor" /> record from a single health
+    /// and reset path, which become its <see cref="LegacyPaths" />.
+    /// </summary>
+    /// <param name="name">Short cloud name, e.g. <c>aws</c>.</param>
+    /// <param name="port">The emulator's single edge port.</param>
+    /// <param name="envPrefix">Prefix of every setting, e.g. <c>FLOCI_</c> or <c>FLOCI_AZ_</c>.</param>
+    /// <param name="healthPath">The legacy health path.</param>
+    /// <param name="resetPath">The legacy reset path, or <see langword="null" />.</param>
+    /// <param name="socketServices">Services that need the host Docker socket.</param>
+    [Obsolete("Pass the legacy paths as a ControlPlanePaths; every cloud now serves the /_floci contract (ContractPaths).")]
+    public CloudDescriptor(
+        string name,
+        ushort port,
+        string envPrefix,
+        string healthPath,
+        string? resetPath,
+        IReadOnlyList<SocketService> socketServices)
+        : this(name, port, envPrefix, new ControlPlanePaths(healthPath, null, resetPath, null), socketServices)
+    {
+    }
+
+    /// <summary>
+    /// Gets the control-plane paths every Floci emulator serves under <c>/_floci</c> (floci/floci
+    /// 2.6.0, floci-az 0.18.0, floci-gcp 0.14.0, floci-oci 0.7.0 and later). They are tried first;
+    /// a 404 on one marks the image as older, and the container switches to <see cref="LegacyPaths" />.
+    /// </summary>
+    public ControlPlanePaths ContractPaths => ControlPlanePaths.Contract;
+
+    /// <summary>Gets the contract health path, <c>/_floci/health</c>.</summary>
+    [Obsolete("Use ContractPaths.Health; older images answer on LegacyPaths.Health.")]
+    public string HealthPath => ContractPaths.Health;
+
+    /// <summary>Gets the contract reset path, <c>/_floci/state/reset</c>.</summary>
+    [Obsolete("Use ContractPaths.Reset; older images answer on LegacyPaths.Reset.")]
+    public string? ResetPath => ContractPaths.Reset;
+
+    /// <summary>
+    /// Gets the product name that goes with a cloud name, as the emulator reports it in its health
+    /// <c>cloud</c> field: <c>floci (aws)</c> for <c>aws</c>, otherwise <c>floci-&lt;cloud&gt;</c>.
+    /// </summary>
+    /// <param name="cloud">A cloud name, e.g. <c>az</c>.</param>
+    /// <returns>The product name, e.g. <c>floci-az</c>.</returns>
+    public static string ProductName(string cloud) =>
+        string.Equals(cloud, "aws", StringComparison.Ordinal) ? "floci (aws)" : "floci-" + cloud;
+
     /// <summary>Gets the env var naming the Docker network sibling containers join.</summary>
     public string NetworkEnv => EnvPrefix + "SERVICES_DOCKER_NETWORK";
 

@@ -8,8 +8,10 @@ namespace Floci.Testcontainers.Aws;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
-public sealed class FlociContainer : DockerContainer
+public sealed class FlociContainer : DockerContainer, IFlociControlPlaneContainer
 {
+    private readonly FlociControlPlane _controlPlane = new(AwsCloud.Descriptor);
+
     private readonly FlociConfiguration _configuration;
 
     /// <summary>
@@ -70,8 +72,28 @@ public sealed class FlociContainer : DockerContainer
     /// <returns>A task that completes once the state is reset.</returns>
     public Task ResetAsync(CancellationToken ct = default)
     {
-        return FlociHost.ResetAsync(AwsCloud.Descriptor, GetEndpoint(), ct);
+        return _controlPlane.ResetAsync(GetEndpoint(), ct);
     }
+
+    /// <summary>
+    /// Fetches the PEM-encoded certificate HTTPS clients must trust, from <c>/_floci/tls-cert</c>
+    /// (images before 2.6.0: <c>/_floci/ca.pem</c>). The emulator serves HTTPS on its port only
+    /// while <c>FLOCI_TLS_ENABLED=true</c>; without it this fails at once, without asking the emulator.
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The PEM-encoded TLS certificate.</returns>
+    /// <exception cref="InvalidOperationException">TLS is not enabled or the certificate is not available.</exception>
+    public Task<string> GetTlsCertificateAsync(CancellationToken ct = default)
+    {
+        return _controlPlane.GetTlsCertificateAsync(
+            GetEndpoint(),
+            "Enable TLS with WithEnvironment(\"FLOCI_TLS_ENABLED\", \"true\").",
+            AwsCloud.Descriptor.TlsEnabled(_configuration.Environments),
+            ct);
+    }
+
+    /// <inheritdoc />
+    FlociControlPlane IFlociControlPlaneContainer.ControlPlane => _controlPlane;
 
     /// <summary>
     /// Stops and removes the emulator, then removes the sibling containers it spawned (those

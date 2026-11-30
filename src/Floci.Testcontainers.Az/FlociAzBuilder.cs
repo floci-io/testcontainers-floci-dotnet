@@ -436,8 +436,7 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
             .WithPortBinding(FlociAzPort, true)
             .WithEnvironment(AzCloud.Descriptor.EnvPrefix + "DOCKER_ENDPOINT_MODE", "published")
             .WithEnvironment(AzCloud.Descriptor.EnvPrefix + "TLS_HTTPS_PORT", "0")
-            .WithWaitStrategy(Wait.ForUnixContainer()
-                .UntilHttpRequestIsSucceeded(request => request.ForPath(AzCloud.Descriptor.HealthPath).ForPort(FlociAzPort)));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(FlociReadiness.UntilHealthy(AzCloud.Descriptor)));
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Amazon.ElasticLoadBalancingV2;
 using Amazon.ElasticLoadBalancingV2.Model;
@@ -36,17 +37,31 @@ public sealed class ElbV2ServiceTest : IAsyncLifetime
         using var elb = CreateClient();
         var name = "test-lb";
 
+        // An Application Load Balancer needs subnets in two Availability Zones (floci/floci 2.6.0+).
+        using var ec2 = new Amazon.EC2.AmazonEC2Client(
+            _floci.AccessKey,
+            _floci.SecretKey,
+            new Amazon.EC2.AmazonEC2Config { ServiceURL = _floci.GetEndpoint(), AuthenticationRegion = _floci.Region });
+        var vpc = (await ec2.CreateVpcAsync(new Amazon.EC2.Model.CreateVpcRequest { CidrBlock = "10.10.0.0/16" })).Vpc.VpcId;
+        var subnets = new List<string>();
+        foreach (var (cidr, zone) in new[] { ("10.10.1.0/24", "us-east-1a"), ("10.10.2.0/24", "us-east-1b") })
+        {
+            var subnet = await ec2.CreateSubnetAsync(new Amazon.EC2.Model.CreateSubnetRequest { VpcId = vpc, CidrBlock = cidr, AvailabilityZone = zone });
+            subnets.Add(subnet.Subnet.SubnetId);
+        }
+
         var created = await elb.CreateLoadBalancerAsync(new CreateLoadBalancerRequest
         {
             Name = name,
             Type = LoadBalancerTypeEnum.Application,
             Scheme = LoadBalancerSchemeEnum.InternetFacing,
+            Subnets = subnets,
         });
         var arn = created.LoadBalancers[0].LoadBalancerArn;
 
         var described = await elb.DescribeLoadBalancersAsync(new DescribeLoadBalancersRequest
         {
-            LoadBalancerArns = new System.Collections.Generic.List<string> { arn },
+            LoadBalancerArns = new List<string> { arn },
         });
 
         Assert.Contains(described.LoadBalancers, lb => lb.LoadBalancerName == name);

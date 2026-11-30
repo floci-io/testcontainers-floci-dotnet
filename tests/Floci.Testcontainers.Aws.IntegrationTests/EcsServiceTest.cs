@@ -93,7 +93,8 @@ public sealed class EcsServiceTest : IAsyncLifetime
             },
         });
 
-        // Run the task — mock mode returns RUNNING immediately, no container is started
+        // Run the task. Mock mode starts no container; like ECS, the task starts out PENDING
+        // (floci/floci 2.6.0+) and reaches RUNNING shortly after.
         var runResponse = await ecs.RunTaskAsync(new RunTaskRequest
         {
             Cluster = ClusterName,
@@ -102,6 +103,19 @@ public sealed class EcsServiceTest : IAsyncLifetime
 
         Assert.Single(runResponse.Tasks);
         _taskArn = runResponse.Tasks[0].TaskArn;
-        Assert.Equal("RUNNING", runResponse.Tasks[0].LastStatus);
+
+        var status = runResponse.Tasks[0].LastStatus;
+        for (var attempt = 0; attempt < 30 && status != "RUNNING"; attempt++)
+        {
+            await System.Threading.Tasks.Task.Delay(500);
+            var described = await ecs.DescribeTasksAsync(new DescribeTasksRequest
+            {
+                Cluster = ClusterName,
+                Tasks = new List<string> { _taskArn },
+            });
+            status = described.Tasks[0].LastStatus;
+        }
+
+        Assert.Equal("RUNNING", status);
     }
 }

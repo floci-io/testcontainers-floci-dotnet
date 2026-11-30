@@ -22,7 +22,7 @@ public sealed class CoreServiceTest : IClassFixture<FlociGcpFixture>
     public async Task StartsHealthy()
     {
         using var http = new HttpClient();
-        using var response = await http.GetAsync(_floci.GetEndpoint() + GcpCloud.Descriptor.HealthPath);
+        using var response = await http.GetAsync(_floci.GetEndpoint() + GcpCloud.Descriptor.ContractPaths.Health);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(GcpCloud.DefaultProjectId, _floci.ProjectId);
@@ -77,7 +77,7 @@ public sealed class CoreServiceTest : IClassFixture<FlociGcpFixture>
         Assert.Equal("other-project", other.GetEmulatorEnv()["GOOGLE_CLOUD_PROJECT"]);
 
         using var http = new HttpClient();
-        var info = await http.GetStringAsync(other.GetEndpoint() + "/_floci-gcp/info");
+        var info = await http.GetStringAsync(other.GetEndpoint() + "/_floci/info");
         Assert.Contains("\"defaultProject\":\"other-project\"", info);
     }
 
