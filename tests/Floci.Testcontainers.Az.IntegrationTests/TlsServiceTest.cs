@@ -40,7 +40,7 @@ public sealed class TlsServiceTest
 
         // Straight after start, with HttpClient's defaults: the container waited for HTTPS itself.
         using var http = new HttpClient(handler);
-        using var response = await http.GetAsync(floci.GetHttpsEndpoint() + AzCloud.Descriptor.HealthPath);
+        using var response = await http.GetAsync(floci.GetHttpsEndpoint() + AzCloud.Descriptor.ContractPaths.Health);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

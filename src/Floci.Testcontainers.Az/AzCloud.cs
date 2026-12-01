@@ -34,8 +34,8 @@ public static class AzCloud
         Name: "az",
         Port: 4577,
         EnvPrefix: "FLOCI_AZ_",
-        HealthPath: "/_floci/health",
-        ResetPath: "/_admin/reset",
+        // Before the contract (0.18.0): no init endpoint, and reset at /_admin/reset (answering 204).
+        LegacyPaths: new ControlPlanePaths("/_floci/health", null, "/_admin/reset", "/_floci/tls-cert"),
         SocketServices: new[]
         {
             Mockable("ACI", mockedByDefault: true),

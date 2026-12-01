@@ -120,7 +120,7 @@ public sealed class CoreTest
     [InlineData("")]
     public void KeepsTheWaitStrategiesWhileTlsIsOff(string? tlsEnabled)
     {
-        var cloud = new CloudDescriptor("x", 4577, "FLOCI_X_", "/_floci/health", null, Array.Empty<SocketService>());
+        var cloud = new CloudDescriptor("x", 4577, "FLOCI_X_", ControlPlanePaths.Contract, Array.Empty<SocketService>());
         var env = new Dictionary<string, string>();
         if (tlsEnabled is not null)
         {
@@ -138,7 +138,7 @@ public sealed class CoreTest
     [InlineData("TRUE")]
     public void AddsAnHttpsWaitAfterTheConfiguredOnesWhenTlsIsOn(string tlsEnabled)
     {
-        var cloud = new CloudDescriptor("x", 4577, "FLOCI_X_", "/_floci/health", null, Array.Empty<SocketService>());
+        var cloud = new CloudDescriptor("x", 4577, "FLOCI_X_", ControlPlanePaths.Contract, Array.Empty<SocketService>());
         var env = new Dictionary<string, string> { ["FLOCI_X_TLS_ENABLED"] = tlsEnabled };
         var current = DotNet.Testcontainers.Builders.Wait.ForUnixContainer().Build().ToArray();
 

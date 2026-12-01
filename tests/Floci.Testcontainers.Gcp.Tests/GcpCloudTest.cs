@@ -30,8 +30,10 @@ public sealed class GcpCloudTest
         Assert.Equal(4588, cloud.Port);
         Assert.Equal(FlociGcpBuilder.FlociGcpPort, cloud.Port);
         Assert.Equal("FLOCI_GCP_", cloud.EnvPrefix);
-        Assert.Equal("/_floci-gcp/health", cloud.HealthPath);
-        Assert.Equal("/_floci-gcp/state/reset", cloud.ResetPath);
+        Assert.Equal(ControlPlanePaths.Contract, cloud.ContractPaths);
+        Assert.Equal(
+            new ControlPlanePaths("/_floci-gcp/health", "/_floci-gcp/init", "/_floci-gcp/state/reset", "/_floci-gcp/tls-cert"),
+            cloud.LegacyPaths);
         Assert.Equal("FLOCI_GCP_SERVICES_DOCKER_NETWORK", cloud.NetworkEnv);
         Assert.Equal("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE", cloud.ResourceNamespaceEnv);
         Assert.Equal("FLOCI_GCP_SERVICES_GCS_ENABLED", cloud.ServiceEnv("GCS", "ENABLED"));

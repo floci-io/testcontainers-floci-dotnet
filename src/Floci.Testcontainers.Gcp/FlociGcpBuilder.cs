@@ -405,8 +405,7 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
         return base.Init()
             .WithPortBinding(FlociGcpPort, true)
             .WithEnvironment(GcpCloud.Descriptor.EnvPrefix + "TLS_HTTPS_PORT", "0")
-            .WithWaitStrategy(Wait.ForUnixContainer()
-                .UntilHttpRequestIsSucceeded(request => request.ForPath(GcpCloud.Descriptor.HealthPath).ForPort(FlociGcpPort)));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(FlociReadiness.UntilHealthy(GcpCloud.Descriptor)));
     }
 
     /// <summary>

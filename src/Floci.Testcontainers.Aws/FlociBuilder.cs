@@ -734,8 +734,7 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
     {
         return base.Init()
             .WithPortBinding(FlociPort, true)
-            .WithWaitStrategy(Wait.ForUnixContainer()
-                .UntilHttpRequestIsSucceeded(request => request.ForPath(AwsCloud.Descriptor.HealthPath).ForPort(FlociPort)));
+            .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(FlociReadiness.UntilHealthy(AwsCloud.Descriptor)));
     }
 
     /// <inheritdoc />

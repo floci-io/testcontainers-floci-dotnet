@@ -53,8 +53,8 @@ public static class OciCloud
         Name: "oci",
         Port: 4599,
         EnvPrefix: "FLOCI_OCI_",
-        HealthPath: "/_floci-oci/health",
-        ResetPath: "/_floci-oci/state/reset",
+        // Before the contract (0.7.0) the control plane was under /_floci-oci, with no TLS certificate endpoint.
+        LegacyPaths: new ControlPlanePaths("/_floci-oci/health", "/_floci-oci/init", "/_floci-oci/state/reset", null),
         SocketServices: new[]
         {
             new SocketService("FUNCTIONS", Mockable: true),

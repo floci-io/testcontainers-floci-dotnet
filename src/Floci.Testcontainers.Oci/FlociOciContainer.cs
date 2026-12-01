@@ -8,8 +8,10 @@ namespace Floci.Testcontainers.Oci;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
-public sealed class FlociOciContainer : DockerContainer
+public sealed class FlociOciContainer : DockerContainer, IFlociControlPlaneContainer
 {
+    private readonly FlociControlPlane _controlPlane = new(OciCloud.Descriptor);
+
     private readonly FlociOciConfiguration _configuration;
 
     private readonly Lazy<string> _privateKeyPem;
@@ -108,8 +110,26 @@ public sealed class FlociOciContainer : DockerContainer
     /// <returns>A task that completes once the state is reset.</returns>
     public Task ResetAsync(CancellationToken ct = default)
     {
-        return FlociHost.ResetAsync(OciCloud.Descriptor, GetEndpoint(), ct);
+        return _controlPlane.ResetAsync(GetEndpoint(), ct);
     }
+
+    /// <summary>
+    /// Fetches the PEM-encoded certificate HTTPS clients must trust, from <c>/_floci/tls-cert</c>.
+    /// The emulator serves HTTPS on its port only while <c>FLOCI_OCI_TLS_ENABLED=true</c>. Images
+    /// before floci-oci 0.7.0 have no certificate endpoint, so on those it reports the certificate
+    /// as not available.
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The PEM-encoded TLS certificate.</returns>
+    /// <exception cref="InvalidOperationException">TLS is not enabled or the certificate is not available.</exception>
+    public Task<string> GetTlsCertificateAsync(CancellationToken ct = default)
+    {
+        return _controlPlane.GetTlsCertificateAsync(
+            GetEndpoint(), "Enable TLS with WithEnvironment(\"FLOCI_OCI_TLS_ENABLED\", \"true\").", ct: ct);
+    }
+
+    /// <inheritdoc />
+    FlociControlPlane IFlociControlPlaneContainer.ControlPlane => _controlPlane;
 
     /// <summary>
     /// Stops and removes the emulator, then removes the sibling containers it spawned (those

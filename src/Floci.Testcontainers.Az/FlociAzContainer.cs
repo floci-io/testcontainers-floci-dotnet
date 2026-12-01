@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,11 +11,9 @@ namespace Floci.Testcontainers.Az;
 
 /// <inheritdoc cref="DockerContainer" />
 [PublicAPI]
-public sealed class FlociAzContainer : DockerContainer
+public sealed class FlociAzContainer : DockerContainer, IFlociControlPlaneContainer
 {
-    private const string TlsCertificatePath = "/_floci/tls-cert";
-
-    private static readonly HttpClient Http = new();
+    private readonly FlociControlPlane _controlPlane = new(AzCloud.Descriptor);
 
     private readonly FlociAzConfiguration _configuration;
 
@@ -51,17 +48,9 @@ public sealed class FlociAzContainer : DockerContainer
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The PEM-encoded TLS certificate.</returns>
     /// <exception cref="InvalidOperationException">TLS is not enabled or the certificate is not available.</exception>
-    public async Task<string> GetTlsCertificateAsync(CancellationToken ct = default)
+    public Task<string> GetTlsCertificateAsync(CancellationToken ct = default)
     {
-        using var response = await Http.GetAsync(new Uri(GetEndpoint() + TlsCertificatePath), ct).ConfigureAwait(false);
-        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new InvalidOperationException(
-                $"TLS certificate not available (HTTP {(int)response.StatusCode}): {body}. Enable TLS with FlociAzBuilder.WithTls().");
-        }
-
-        return body;
+        return _controlPlane.GetTlsCertificateAsync(GetEndpoint(), "Enable TLS with FlociAzBuilder.WithTls().", ct: ct);
     }
 
     /// <summary>
@@ -142,8 +131,11 @@ public sealed class FlociAzContainer : DockerContainer
     /// <returns>A task that completes once the state is reset.</returns>
     public Task ResetAsync(CancellationToken ct = default)
     {
-        return FlociHost.ResetAsync(AzCloud.Descriptor, GetEndpoint(), ct);
+        return _controlPlane.ResetAsync(GetEndpoint(), ct);
     }
+
+    /// <inheritdoc />
+    FlociControlPlane IFlociControlPlaneContainer.ControlPlane => _controlPlane;
 
     /// <summary>
     /// Stops and removes the emulator, then removes the sibling containers it spawned (those

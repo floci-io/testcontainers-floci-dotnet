@@ -21,7 +21,7 @@ public sealed class CoreServiceTest : IClassFixture<FlociAzFixture>
     public async Task StartsHealthy()
     {
         using var http = new HttpClient();
-        using var response = await http.GetAsync(_floci.GetEndpoint() + AzCloud.Descriptor.HealthPath);
+        using var response = await http.GetAsync(_floci.GetEndpoint() + AzCloud.Descriptor.ContractPaths.Health);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(AzCloud.DefaultSubscriptionId, _floci.SubscriptionId);

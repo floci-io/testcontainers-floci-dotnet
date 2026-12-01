@@ -23,8 +23,6 @@ public static class FlociHost
     /// <summary>The Docker socket path inside the emulator container.</summary>
     public const string ContainerDockerSocket = "/var/run/docker.sock";
 
-    private static readonly HttpClient Http = new();
-
     /// <summary>
     /// The label Floci puts on every sibling container it spawns, holding the emulator's
     /// <c>DOCKER_RESOURCE_NAMESPACE</c>.
@@ -133,26 +131,18 @@ public static class FlociHost
     }
 
     /// <summary>
-    /// Wipes all emulator state (buckets, queues, tables, ...) without restarting the container.
+    /// Wipes all emulator state (buckets, queues, tables, ...) without restarting the container. It
+    /// posts to <c>/_floci/state/reset</c>, and to the cloud's legacy reset path when an image older
+    /// than the contract answers 404. Any 2xx answer is success.
     /// </summary>
     /// <param name="cloud">The emulator's descriptor.</param>
     /// <param name="endpoint">The emulator's base URL.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes once the state is reset.</returns>
-    public static async Task ResetAsync(CloudDescriptor cloud, string endpoint, CancellationToken ct = default)
+    /// <exception cref="NotSupportedException">The image predates the contract and the descriptor has no legacy reset path.</exception>
+    /// <exception cref="InvalidOperationException">The emulator did not answer with a 2xx.</exception>
+    public static Task ResetAsync(CloudDescriptor cloud, string endpoint, CancellationToken ct = default)
     {
-        if (cloud.ResetPath is null)
-        {
-            throw new NotSupportedException($"The {cloud.Name} emulator has no state reset.");
-        }
-
-        var uri = new Uri(new Uri(endpoint), cloud.ResetPath);
-        using var response = await Http.PostAsync(uri, content: null, ct).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new InvalidOperationException(
-                $"State reset failed with HTTP {(int)response.StatusCode}. The {cloud.Name} emulator image may predate "
-                + $"{cloud.ResetPath} (floci/floci added it in 1.5.29).");
-        }
+        return new FlociControlPlane(cloud).ResetAsync(endpoint, ct);
     }
 }

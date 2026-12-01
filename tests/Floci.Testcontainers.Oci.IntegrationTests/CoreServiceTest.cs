@@ -23,7 +23,7 @@ public sealed class CoreServiceTest : IClassFixture<FlociOciFixture>
     public async Task StartsHealthy()
     {
         using var http = new HttpClient();
-        using var response = await http.GetAsync(_floci.GetEndpoint() + OciCloud.Descriptor.HealthPath);
+        using var response = await http.GetAsync(_floci.GetEndpoint() + OciCloud.Descriptor.ContractPaths.Health);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(OciCloud.DefaultRegion, _floci.Region);

@@ -7,5 +7,14 @@ namespace Floci.Testcontainers.Aws.Tests;
 /// </summary>
 internal static class TestImages
 {
-    public const string Floci = "floci/floci:2.3.0";
+    /// <summary>
+    /// The image the suite runs on: a release that serves the <c>/_floci</c> control-plane contract.
+    /// </summary>
+    public const string Floci = "floci/floci:2.6.0";
+
+    /// <summary>
+    /// A release that predates the <c>/_floci</c> contract, for the control-plane fallback tests
+    /// (<c>ControlPlaneFallbackTest</c>) only.
+    /// </summary>
+    public const string FlociPreContract = "floci/floci:2.3.0";
 }

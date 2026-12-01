@@ -44,8 +44,8 @@ public sealed class AzCloudTest
         Assert.Equal(4577, cloud.Port);
         Assert.Equal(FlociAzBuilder.FlociAzPort, cloud.Port);
         Assert.Equal("FLOCI_AZ_", cloud.EnvPrefix);
-        Assert.Equal("/_floci/health", cloud.HealthPath);
-        Assert.Equal("/_admin/reset", cloud.ResetPath);
+        Assert.Equal(ControlPlanePaths.Contract, cloud.ContractPaths);
+        Assert.Equal(new ControlPlanePaths("/_floci/health", null, "/_admin/reset", "/_floci/tls-cert"), cloud.LegacyPaths);
         Assert.Equal("FLOCI_AZ_SERVICES_DOCKER_NETWORK", cloud.NetworkEnv);
         Assert.Equal("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE", cloud.ResourceNamespaceEnv);
         Assert.Equal("FLOCI_AZ_SERVICES_BLOB_ENABLED", cloud.ServiceEnv("BLOB", "ENABLED"));

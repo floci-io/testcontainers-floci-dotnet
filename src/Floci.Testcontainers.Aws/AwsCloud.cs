@@ -17,8 +17,8 @@ public static class AwsCloud
         Name: "aws",
         Port: 4566,
         EnvPrefix: "FLOCI_",
-        HealthPath: "/_floci/health",
-        ResetPath: "/_floci/state/reset",
+        // Before the contract (2.6.0) the TLS trust anchor was only at /_floci/ca.pem.
+        LegacyPaths: new ControlPlanePaths("/_floci/health", "/_floci/init", "/_floci/state/reset", "/_floci/ca.pem"),
         SocketServices: new[]
         {
             new SocketService("BATCH", ModeSetting: "RUNNER_MODE", InProcessMode: "immediate"),

@@ -27,8 +27,8 @@ public static class GcpCloud
         Name: "gcp",
         Port: 4588,
         EnvPrefix: "FLOCI_GCP_",
-        HealthPath: "/_floci-gcp/health",
-        ResetPath: "/_floci-gcp/state/reset",
+        // Before the contract (0.14.0) the control plane was under /_floci-gcp.
+        LegacyPaths: new ControlPlanePaths("/_floci-gcp/health", "/_floci-gcp/init", "/_floci-gcp/state/reset", "/_floci-gcp/tls-cert"),
         SocketServices: new[]
         {
             new SocketService("BIGQUERY", Mockable: true) { Condition = BigQuerySpawnsContainers },

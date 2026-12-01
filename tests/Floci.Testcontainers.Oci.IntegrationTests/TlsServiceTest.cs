@@ -11,8 +11,7 @@ public sealed class TlsServiceTest
     [Fact]
     public async Task ServesHttpsAsSoonAsItHasStarted()
     {
-        // The module has no TLS helpers yet (the emulator does not hand out its certificate), but
-        // TLS can be switched on by its setting, and the container then waits for HTTPS as well.
+        // TLS is switched on by its setting, and the container then waits for HTTPS as well.
         await using var floci = new FlociOciBuilder(TestImages.FlociOci)
             .WithEnvironment(OciCloud.Descriptor.TlsEnabledEnv, "true")
             .Build();
@@ -26,11 +25,14 @@ public sealed class TlsServiceTest
         var endpoint = floci.GetEndpoint();
 
         // Straight after start, with no retry.
-        using var https = await http.GetAsync("https" + endpoint.Substring("http".Length) + OciCloud.Descriptor.HealthPath);
+        using var https = await http.GetAsync("https" + endpoint.Substring("http".Length) + OciCloud.Descriptor.ContractPaths.Health);
         Assert.Equal(HttpStatusCode.OK, https.StatusCode);
 
         // Plain HTTP stays available on the same port.
-        using var plain = await http.GetAsync(endpoint + OciCloud.Descriptor.HealthPath);
+        using var plain = await http.GetAsync(endpoint + OciCloud.Descriptor.ContractPaths.Health);
         Assert.Equal(HttpStatusCode.OK, plain.StatusCode);
+
+        // A contract image (0.7.0 and later) hands out its certificate.
+        Assert.Contains("BEGIN CERTIFICATE", await floci.GetTlsCertificateAsync());
     }
 }
