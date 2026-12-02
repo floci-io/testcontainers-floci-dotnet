@@ -29,6 +29,11 @@ updates:
       - dependencies
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Held on 4.0 until Floci encodes Textract's float Confidence as a CBOR float32 (see the
+      # Aws.IntegrationTests csproj). Remove this once the pinned Floci image carries the fix.
+      - dependency-name: "AWSSDK.Textract"
+        versions: [">= 4.1.0"]
     groups:
       # The test projects pull ~30 AWSSDK.* packages — group them into one PR to avoid noise.
       aws-sdk:
