@@ -30,10 +30,13 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     ignore:
-      # Held on 4.0 until Floci encodes Textract's float Confidence as a CBOR float32 (see the
+      # Held until Floci encodes Textract's float Confidence as a CBOR float32 (see the
       # Aws.IntegrationTests csproj). Remove this once the pinned Floci image carries the fix.
       - dependency-name: "AWSSDK.Textract"
-        versions: [">= 4.1.0"]
+        versions: [">= 4.0.101"]
+      # Held on 4.1.1.1 until Floci serves Athena's new wire protocol (see the csproj).
+      - dependency-name: "AWSSDK.Athena"
+        versions: [">= 4.1.2"]
     groups:
       # The test projects pull ~30 AWSSDK.* packages — group them into one PR to avoid noise.
       aws-sdk:
