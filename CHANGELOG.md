@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.1.0...v1.2.0) (2026-12-07)
+
+
+### Features
+
+* call the /_floci control plane on every cloud, with a fallback for older images ([#187](https://github.com/floci-io/testcontainers-floci-dotnet/issues/187)) ([47a54c7](https://github.com/floci-io/testcontainers-floci-dotnet/commit/47a54c7735b6b802fc2edc533747ba2c854cdb9b))
+
+
+### Bug Fixes
+
+* **cloudfront:** let the distribution suffix follow the partition ([#155](https://github.com/floci-io/testcontainers-floci-dotnet/issues/155)) ([80acaac](https://github.com/floci-io/testcontainers-floci-dotnet/commit/80acaac0944c16b21ae4f8e0696375aeb1982328))
+* **deps:** Bump Testcontainers across 4 directories ([#189](https://github.com/floci-io/testcontainers-floci-dotnet/issues/189)) ([06530bd](https://github.com/floci-io/testcontainers-floci-dotnet/commit/06530bd38837d82d14df120c2ce3615f3928b0ba))
+* **deps:** pin the patched System.Formats.Cbor in the aws integration tests ([#188](https://github.com/floci-io/testcontainers-floci-dotnet/issues/188)) ([5b863ed](https://github.com/floci-io/testcontainers-floci-dotnet/commit/5b863ed12006b8c9524b82c720cf0b974db351a8))
+
 ## [1.1.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.0.1...v1.1.0) (2026-10-15)
 
 
