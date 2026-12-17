@@ -187,6 +187,34 @@ The builder always sets `FLOCI_AZ_DOCKER_ENDPOINT_MODE=published` (so the addres
 reports for its sibling containers are reachable from the test) and `FLOCI_AZ_TLS_HTTPS_PORT=0`;
 `WithEnvironment` overrides either. Readiness polls the [control plane](#control-plane)'s health on port 4577.
 
+#### Sidecar image substitution
+
+`WithSidecarImageSubstitution()` opts service-default images into
+`TestcontainersSettings.ImageNameSubstitution` followed by the configured Hub image prefix.
+The default catalogs are bound to the emulator images pinned in this repository's contract and
+fallback test sets. Other tags, custom builds and digest-only references require an `images`
+dictionary containing the defaults for that exact emulator version. Artemis defaults must match
+the emulator's patched broker libraries, so a catalog is never guessed for `latest`.
+
+```csharp
+// emulatorImage identifies a supported, versioned emulator image.
+await using var floci = new FlociAzBuilder(emulatorImage)
+    .WithServiceBus(new ServiceBusConfig { Mocked = false })
+    .WithSidecarImageSubstitution()
+    .Build();
+```
+
+The opt-in reads only the registries used by applicable catalog entries. It resolves Docker
+registry-specific credential helpers, the global credential store and inline file auths, with
+`DOCKER_AUTH_CONFIG` as a fallback. Username/password credentials are forwarded through Floci's
+registry-credentials settings. A `credentialResolver` callback can supply credentials for other
+configuration sources. Identity-token-only credentials need an explicit username/password resolver.
+Generated Docker Hub defaults are fully qualified when credentials are forwarded so the emulator
+can match their registry. Explicit images keep their spelling; use a qualified registry name when
+forwarding authentication for an explicit override. Existing image overrides and explicit registry credential entries are preserved, and
+inactive backends are skipped. Resource-supplied images and the console image are outside this
+service-default catalog; configure those explicitly.
+
 ### GCP
 
 `FlociGcpBuilder` starts [Floci GCP](https://github.com/floci-io/floci-gcp) (`floci/floci-gcp`) and
