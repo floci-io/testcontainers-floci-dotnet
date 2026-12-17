@@ -48,9 +48,14 @@ internal sealed class SidecarImageSubstitution
         }
 
         var index = 0;
+        var resolvedRegistries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var registry in registries)
         {
             var normalized = DockerSidecarCredentials.Normalize(registry);
+            if (!resolvedRegistries.Add(normalized))
+            {
+                continue;
+            }
             if (env.Any(pair => pair.Key.StartsWith(CredentialsPrefix, StringComparison.Ordinal)
                 && pair.Key.EndsWith("__SERVER", StringComparison.Ordinal)
                 && DockerSidecarCredentials.Normalize(pair.Value) == normalized))

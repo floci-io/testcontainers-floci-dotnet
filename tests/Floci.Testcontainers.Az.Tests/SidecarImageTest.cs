@@ -224,4 +224,24 @@ public sealed class SidecarImageTest
         Assert.StartsWith("docker.io/", result["FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE"]);
         Assert.Equal("docker.io", result["FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_0__SERVER"]);
     }
+
+    [Fact]
+    public void ResolvesDockerHubAliasesOnlyOnce()
+    {
+        var calls = 0;
+        var option = new SidecarImageSubstitution(new Dictionary<string, string>
+        {
+            ["FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE"] = "apache/artemis:test",
+            ["FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE"] = "apache/artemis:test",
+        }, _ => { calls++; return new SidecarRegistryCredentials("synthetic-user", "synthetic-password"); });
+        var env = new Dictionary<string, string>
+        {
+            ["FLOCI_AZ_SERVICES_SERVICE_BUS_MOCKED"] = "false",
+            ["FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE"] = "apache/artemis:test",
+            ["FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE"] = "docker.io/apache/artemis:test",
+        };
+        var result = option.Environment(new DockerImage("floci/floci-az:custom"), env);
+        Assert.Equal(1, calls);
+        Assert.Single(result.Keys, key => key.EndsWith("__SERVER", StringComparison.Ordinal));
+    }
 }
