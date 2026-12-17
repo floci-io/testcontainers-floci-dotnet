@@ -44,26 +44,31 @@ internal sealed class SidecarImageSubstitution
                 result[pair.Key] = image.FullName;
             }
 
-            registries.Add(image.GetHostname() is { Length: > 0 } host ? host : "https://index.docker.io/v1/");
+            registries.Add(image.GetHostname() is { Length: > 0 } host ? host : "docker.io");
         }
 
         var index = 0;
-        var resolvedRegistries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var resolvedRegistries = new Dictionary<string, SidecarRegistryCredentials?>(StringComparer.OrdinalIgnoreCase);
         foreach (var registry in registries)
         {
             var normalized = DockerSidecarCredentials.Normalize(registry);
-            if (!resolvedRegistries.Add(normalized))
-            {
-                continue;
-            }
+            // Floci matches the literal image registry, while credential lookup shares Hub aliases.
             if (env.Any(pair => pair.Key.StartsWith(CredentialsPrefix, StringComparison.Ordinal)
                 && pair.Key.EndsWith("__SERVER", StringComparison.Ordinal)
-                && DockerSidecarCredentials.Normalize(pair.Value) == normalized))
+                && string.Equals(RegistryHost(pair.Value), registry, StringComparison.OrdinalIgnoreCase)))
             {
+                if (registry == "docker.io")
+                {
+                    QualifyGeneratedHubImages(result);
+                }
                 continue;
             }
 
-            var credentials = _credentials(registry);
+            if (!resolvedRegistries.TryGetValue(normalized, out var credentials))
+            {
+                credentials = _credentials(normalized);
+                resolvedRegistries[normalized] = credentials;
+            }
             if (credentials is null)
             {
                 continue;
@@ -74,32 +79,37 @@ internal sealed class SidecarImageSubstitution
                 index++;
             }
 
-            var forwardedRegistry = registry;
-            if (normalized == "docker.io")
+            if (registry == "docker.io")
             {
-                // The emulator matches auth against an image's explicit registry segment.
-                // Qualify only generated defaults; explicit caller images remain authoritative.
-                foreach (var setting in result.Where(pair => pair.Key.StartsWith(Prefix, StringComparison.Ordinal)
-                    && pair.Key.EndsWith("_IMAGE", StringComparison.Ordinal)).ToArray())
-                {
-                    var image = new DockerImage(setting.Value);
-                    if (string.IsNullOrEmpty(image.GetHostname()))
-                    {
-                        result[setting.Key] = new DockerImage(image.Repository, "docker.io", image.Tag, image.Digest, image.Platform).FullName;
-                    }
-                }
-
-                forwardedRegistry = "docker.io";
+                QualifyGeneratedHubImages(result);
             }
 
             var prefix = CredentialsPrefix + index + "__";
-            result[prefix + "SERVER"] = forwardedRegistry;
+            result[prefix + "SERVER"] = registry;
             result[prefix + "USERNAME"] = credentials.Username;
             result[prefix + "PASSWORD"] = credentials.Password;
             index++;
         }
 
         return result;
+    }
+
+    private static string RegistryHost(string registry) =>
+        Uri.TryCreate(registry.Contains("://") ? registry : "https://" + registry, UriKind.Absolute, out var uri)
+            ? uri.Authority : registry;
+
+    private static void QualifyGeneratedHubImages(Dictionary<string, string> result)
+    {
+        // Only generated defaults may be rewritten; explicit images remain authoritative.
+        foreach (var setting in result.Where(pair => pair.Key.StartsWith(Prefix, StringComparison.Ordinal)
+            && pair.Key.EndsWith("_IMAGE", StringComparison.Ordinal)).ToArray())
+        {
+            var image = new DockerImage(setting.Value);
+            if (string.IsNullOrEmpty(image.GetHostname()))
+            {
+                result[setting.Key] = new DockerImage(image.Repository, "docker.io", image.Tag, image.Digest, image.Platform).FullName;
+            }
+        }
     }
 
     internal static IImage Substitute(IImage image)
@@ -159,9 +169,14 @@ internal sealed class SidecarImageSubstitution
 
     private static IReadOnlyDictionary<string, string> Catalog(IImage emulator)
     {
-        if ((emulator.Tag != "0.18.0" && emulator.Tag != "0.15.0") || !string.IsNullOrEmpty(emulator.Digest))
+        var stock = new DockerImage("floci/floci-az:" + emulator.Tag);
+        var stockReference = emulator.Repository == stock.Repository
+            && (string.IsNullOrEmpty(emulator.GetHostname()) || DockerSidecarCredentials.Normalize(emulator.GetHostname()) == "docker.io");
+        var substitutedStock = Substitute(stock);
+        if ((emulator.Tag != "0.18.0" && emulator.Tag != "0.15.0") || !string.IsNullOrEmpty(emulator.Digest)
+            || (!stockReference && emulator.FullName != substitutedStock.FullName))
         {
-            throw new InvalidOperationException("Sidecar defaults are verified for the repository's contract and pre-contract Azure image versions only. Supply an explicit images catalog for this emulator version.");
+            throw new InvalidOperationException("Sidecar defaults are verified for the repository's contract and pre-contract Azure image versions only. Supply an explicit images catalog for this emulator image.");
         }
 
         // Version-bound sources: floci-az tags 0.15.0 and 0.18.0 application.yml and Cosmos engines.

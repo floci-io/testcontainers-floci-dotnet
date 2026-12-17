@@ -46,13 +46,15 @@ internal static class DockerSidecarCredentials
         JsonElement config, string registry, Func<string, string, SidecarRegistryCredentials?> helper)
     {
         var normalized = Normalize(registry);
+        // Docker stores Hub logins under this historical key, regardless of image alias.
+        var helperKey = normalized == "docker.io" ? "https://index.docker.io/v1/" : normalized;
         if (config.TryGetProperty("credHelpers", out var helpers))
         {
             foreach (var entry in helpers.EnumerateObject())
             {
                 if (Normalize(entry.Name) == normalized && entry.Value.GetString() is { } name)
                 {
-                    var credential = helper(name, registry);
+                    var credential = helper(name, helperKey);
                     if (credential is not null)
                     {
                         return credential;
@@ -63,7 +65,7 @@ internal static class DockerSidecarCredentials
 
         if (config.TryGetProperty("credsStore", out var store) && store.GetString() is { } storeName)
         {
-            var credential = helper(storeName, registry);
+            var credential = helper(storeName, helperKey);
             if (credential is not null)
             {
                 return credential;

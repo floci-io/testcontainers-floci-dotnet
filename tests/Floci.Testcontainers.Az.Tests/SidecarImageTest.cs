@@ -175,8 +175,11 @@ public sealed class SidecarImageTest
         }
     }
 
-    [Fact]
-    public void InvokesSyntheticCredentialHelperUsingDockerProtocol()
+    [Theory]
+    [InlineData("private.test", "private.test", false)]
+    [InlineData("docker.io", "https://index.docker.io/v1/", false)]
+    [InlineData("registry-1.docker.io", "https://index.docker.io/v1/", true)]
+    public void InvokesSyntheticCredentialHelperUsingDockerProtocol(string registryHost, string helperKey, bool globalStore)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -191,13 +194,15 @@ public sealed class SidecarImageTest
         try
         {
             var program = Path.Combine(directory, "docker-credential-floci-fixture");
-            File.WriteAllText(program, "#!/bin/sh\n[ \"$1\" = get ] || exit 1\nIFS= read -r registry\n[ \"$registry\" = private.test ] || exit 1\nprintf '%s\\n' '{\"Username\":\"helper-user\",\"Secret\":\"synthetic-helper-password\"}'\n");
+            File.WriteAllText(program, "#!/bin/sh\n[ \"$1\" = get ] || exit 1\nIFS= read -r registry\n[ \"$registry\" = '" + helperKey + "' ] || exit 1\nprintf '%s\\n' '{\"Username\":\"helper-user\",\"Secret\":\"synthetic-helper-password\"}'\n");
             File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            File.WriteAllText(Path.Combine(directory, "config.json"), "{\"credHelpers\":{\"private.test\":\"floci-fixture\"}}");
+            File.WriteAllText(Path.Combine(directory, "config.json"), globalStore
+                ? "{\"credsStore\":\"floci-fixture\"}"
+                : JsonSerializer.Serialize(new { credHelpers = new Dictionary<string, string> { [helperKey] = "floci-fixture" } }));
             Environment.SetEnvironmentVariable("DOCKER_CONFIG", directory);
             Environment.SetEnvironmentVariable("DOCKER_AUTH_CONFIG", null);
             Environment.SetEnvironmentVariable("PATH", directory + Path.PathSeparator + previousPath);
-            var credentials = DockerSidecarCredentials.Resolve("private.test");
+            var credentials = DockerSidecarCredentials.Resolve(registryHost);
             Assert.Equal("helper-user", credentials!.Username);
             Assert.Equal("synthetic-helper-password", credentials.Password);
         }
@@ -216,7 +221,7 @@ public sealed class SidecarImageTest
         var option = new SidecarImageSubstitution(new Dictionary<string, string>
         {
             ["FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE"] = "apache/artemis:test",
-        }, _ => new SidecarRegistryCredentials("synthetic-user", "synthetic-password"));
+        }, registry => registry == "docker.io" ? new SidecarRegistryCredentials("synthetic-user", "synthetic-password") : null);
         var result = option.Environment(new DockerImage("floci/floci-az:custom"), new Dictionary<string, string>
         {
             ["FLOCI_AZ_SERVICES_SERVICE_BUS_MOCKED"] = "false",
@@ -244,4 +249,55 @@ public sealed class SidecarImageTest
         Assert.Equal(1, calls);
         Assert.Single(result.Keys, key => key.EndsWith("__SERVER", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void PreservesEachExplicitHubAliasWhileSharingOneCredentialLookup()
+    {
+        var aliases = new[] { "docker.io", "index.docker.io", "registry-1.docker.io" };
+        var keys = new[] { "FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE", "FLOCI_AZ_SERVICES_POSTGRES_IMAGE", "FLOCI_AZ_SERVICES_MYSQL_IMAGE" };
+        var images = keys.ToDictionary(key => key, _ => "unused:test");
+        var env = keys.Select((key, index) => new KeyValuePair<string, string>(key, aliases[index] + "/private/image:test"))
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        var calls = 0;
+        var option = new SidecarImageSubstitution(images, registry =>
+        {
+            Assert.Equal("docker.io", registry);
+            calls++;
+            return new SidecarRegistryCredentials("synthetic-user", "synthetic-password");
+        });
+        var result = option.Environment(new DockerImage("custom/emulator:test"), env);
+        Assert.Equal(1, calls);
+        Assert.Equal(aliases.OrderBy(value => value), result.Where(pair => pair.Key.EndsWith("__SERVER", StringComparison.Ordinal)).Select(pair => pair.Value).OrderBy(value => value));
+        Assert.All(keys, key => Assert.DoesNotContain(key, result.Keys));
+    }
+
+    [Theory]
+    [InlineData("custom/emulator:0.18.0")]
+    [InlineData("private.test/floci/floci-az:0.15.0")]
+    public void CustomRepositoryRequiresAnExplicitCatalogDespiteAStockTag(string image)
+    {
+        var option = new SidecarImageSubstitution(null, _ => null);
+        Assert.Throws<InvalidOperationException>(() => option.Environment(new DockerImage(image), new Dictionary<string, string>()));
+    }
+
+    [Fact]
+    public void RecognizesStockCatalogAfterConfiguredImageSubstitution()
+    {
+        var previous = TestcontainersSettings.ImageNameSubstitution;
+        var prefix = TestcontainersSettings.HubImageNamePrefix;
+        try
+        {
+            TestcontainersSettings.ImageNameSubstitution = image => new DockerImage("mirror.test/cache/" + image.FullName);
+            TestcontainersSettings.HubImageNamePrefix = null;
+            var option = new SidecarImageSubstitution(null, _ => null);
+            var result = option.Environment(SidecarImageSubstitution.Substitute(new DockerImage("floci/floci-az:0.18.0")), new Dictionary<string, string>());
+            Assert.Equal("mirror.test/cache/apache/artemis:2.57.0", result["FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE"]);
+        }
+        finally
+        {
+            TestcontainersSettings.ImageNameSubstitution = previous;
+            TestcontainersSettings.HubImageNamePrefix = prefix;
+        }
+    }
+
 }
