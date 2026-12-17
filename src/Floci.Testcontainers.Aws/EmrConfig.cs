@@ -14,7 +14,9 @@ namespace Floci.Testcontainers.Aws;
 ///     .WithEmr(new EmrConfig { DefaultReleaseLabel = "emr-7.5.0" })
 ///     .Build();
 /// </code>
-/// EMR is a pure management-API service in Floci (state-machine based, no sibling containers).
+/// EMR executes no jobs in the default immediate runner mode. Setting
+/// <c>FLOCI_SERVICES_EMR_RUNNER_MODE=docker</c> through <c>WithEnvironment</c> selects the
+/// Docker runner; the builder automatically mounts the Docker socket for that mode.
 /// </remarks>
 [PublicAPI]
 public sealed record EmrConfig : FlociServiceConfig

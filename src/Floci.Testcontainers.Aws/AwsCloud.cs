@@ -1,3 +1,4 @@
+using System;
 using Floci.Testcontainers.Core;
 using JetBrains.Annotations;
 
@@ -28,6 +29,8 @@ public static class AwsCloud
             new SocketService("ECS", Mockable: true),
             new SocketService("EKS", Mockable: true),
             new SocketService("ELASTICACHE"),
+            new SocketService("EMR") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
+            new SocketService("EMRSERVERLESS") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
             new SocketService("LAMBDA"),
             new SocketService("MSK", Mockable: true),
             new SocketService("NEPTUNE"),
