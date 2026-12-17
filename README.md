@@ -187,6 +187,36 @@ The builder always sets `FLOCI_AZ_DOCKER_ENDPOINT_MODE=published` (so the addres
 reports for its sibling containers are reachable from the test) and `FLOCI_AZ_TLS_HTTPS_PORT=0`;
 `WithEnvironment` overrides either. Readiness polls the [control plane](#control-plane)'s health on port 4577.
 
+#### Messaging connection strings
+
+For real Service Bus or Event Hubs brokers, set both published ports to zero to allocate separate
+ports for each container. Existing fixed-port defaults are unchanged. The helpers query the
+namespace metadata and pair its published AMQP port with the Testcontainers host, including a
+remote Docker host. They return development-mode connection strings for plain AMQP.
+
+```csharp
+await using var floci = new FlociAzBuilder("floci/floci-az:latest")
+    .WithServiceBus(new ServiceBusConfig { Mocked = false, AmqpPort = 0, AmqpTlsPort = 0 })
+    .WithEventHub(new EventHubConfig { Enabled = false })
+    .Build();
+await floci.StartAsync();
+
+// Create a namespace through Floci's namespace management API.
+using var http = new HttpClient();
+using var response = await http.PutAsync(
+    $"{floci.GetEndpoint()}/{floci.AccountName}-servicebus/namespaces/orders",
+    new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
+response.EnsureSuccessStatusCode();
+var connectionString = await floci.GetServiceBusConnectionStringAsync("orders");
+```
+
+For Event Hubs, configure `EventHubConfig.AmqpPort` and `AmqpTlsPort` in the same way and call
+`GetEventHubConnectionStringAsync(namespaceName)`. Create the namespace and its entities before
+requesting the connection string. Both helpers reject mocked namespaces, missing namespaces and
+images that do not report a published AMQP port. They do not create resources or cache endpoints;
+a recreated namespace is resolved again on the next call. Use `GetEndpoint()` for management APIs;
+the connection strings address the broker data plane.
+
 ### GCP
 
 `FlociGcpBuilder` starts [Floci GCP](https://github.com/floci-io/floci-gcp) (`floci/floci-gcp`) and

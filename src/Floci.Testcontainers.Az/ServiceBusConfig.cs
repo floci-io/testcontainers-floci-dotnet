@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Globalization;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
@@ -18,6 +20,20 @@ public sealed record ServiceBusConfig : AzMockableServiceConfig
     public ServiceBusConfig()
         : base(mockedByDefault: true)
     {
+    }
+
+    /// <summary>Gets the published AMQP port. Use zero for Docker to allocate a free port.</summary>
+    public int AmqpPort { get; init; } = 5673;
+
+    /// <summary>Gets the published AMQP TLS port. Use zero for Docker to allocate a free port.</summary>
+    public int AmqpTlsPort { get; init; } = 5674;
+
+    /// <inheritdoc />
+    protected override void AddSettings(IDictionary<string, string> env, string prefix)
+    {
+        base.AddSettings(env, prefix);
+        env[prefix + "AMQP_PORT"] = AmqpPort.ToString(CultureInfo.InvariantCulture);
+        env[prefix + "AMQP_TLS_PORT"] = AmqpTlsPort.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <inheritdoc />

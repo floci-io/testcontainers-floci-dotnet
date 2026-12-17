@@ -54,6 +54,28 @@ public sealed class FlociAzContainer : DockerContainer, IFlociControlPlaneContai
     }
 
     /// <summary>
+    /// Gets a development connection string for an existing, non-mocked Service Bus namespace.
+    /// Configure <see cref="ServiceBusConfig.AmqpPort" /> and <see cref="ServiceBusConfig.AmqpTlsPort" />
+    /// as zero to allocate independent sidecar ports for parallel containers.
+    /// </summary>
+    /// <param name="namespaceName">The namespace previously created in this emulator.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A connection string for the Azure Service Bus SDK's plain AMQP development transport.</returns>
+    public Task<string> GetServiceBusConnectionStringAsync(string namespaceName, CancellationToken ct = default) =>
+        FlociMessaging.ConnectionStringAsync(GetEndpoint(), Hostname, AccountName, "servicebus", namespaceName, ct);
+
+    /// <summary>
+    /// Gets a development connection string for an existing, non-mocked Event Hubs namespace.
+    /// Configure <see cref="EventHubConfig.AmqpPort" /> and <see cref="EventHubConfig.AmqpTlsPort" />
+    /// as zero to allocate independent sidecar ports for parallel containers.
+    /// </summary>
+    /// <param name="namespaceName">The namespace previously created in this emulator.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A connection string for the Azure Event Hubs SDK's plain AMQP development transport.</returns>
+    public Task<string> GetEventHubConnectionStringAsync(string namespaceName, CancellationToken ct = default) =>
+        FlociMessaging.ConnectionStringAsync(GetEndpoint(), Hostname, AccountName, "eventhub", namespaceName, ct);
+
+    /// <summary>
     /// Gets the id of the default subscription, the one <c>GET /subscriptions</c> lists; other
     /// subscription ids are accepted as well.
     /// </summary>
