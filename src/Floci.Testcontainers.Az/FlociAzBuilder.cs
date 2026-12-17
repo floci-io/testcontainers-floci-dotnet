@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Docker.DotNet.Models;
 using DotNet.Testcontainers.Builders;
@@ -57,6 +58,19 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
 
     /// <inheritdoc />
     protected override FlociAzConfiguration DockerResourceConfiguration { get; }
+
+    /// <summary>
+    /// Opts into Testcontainers image substitution and Docker registry credentials for sidecar images.
+    /// The built-in image catalog is bound to the verified emulator version; other versions must
+    /// supply their own catalog. Explicit per-service image and registry environment settings win.
+    /// </summary>
+    /// <param name="credentialResolver">Optional registry-host resolver; otherwise Docker config and credential helpers are used.</param>
+    /// <param name="images">Optional map of FLOCI_AZ_SERVICES_*_IMAGE settings to this emulator version's default images.</param>
+    /// <returns>A configured instance of <see cref="FlociAzBuilder" />.</returns>
+    public FlociAzBuilder WithSidecarImageSubstitution(
+        Func<string, SidecarRegistryCredentials?>? credentialResolver = null,
+        IReadOnlyDictionary<string, string>? images = null) =>
+        Merge(DockerResourceConfiguration, new FlociAzConfiguration(new SidecarImageSubstitution(images, credentialResolver)));
 
     /// <summary>
     /// Configures Floci's Azure Container Instances emulation.
@@ -417,6 +431,15 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
     {
         Validate();
         var builder = WithServiceSettings().WithDefaultResourceNamespace().WithTlsReadiness();
+        var substitution = builder.DockerResourceConfiguration.SidecarSubstitution;
+        if (substitution is not null)
+        {
+            foreach (var setting in substitution.Environment(builder.DockerResourceConfiguration.Image, builder.Environments))
+            {
+                builder = builder.WithEnvironment(setting.Key, setting.Value);
+            }
+        }
+
         var socket = builder.DockerSocketMount();
         builder = socket is null ? builder : builder.WithBindMount(socket, FlociHost.ContainerDockerSocket);
         return new FlociAzContainer(builder.DockerResourceConfiguration);

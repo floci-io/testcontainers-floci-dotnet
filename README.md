@@ -423,6 +423,36 @@ Builder options beyond the per-service configs: `WithRegion`, `WithAccountId`, `
 Readiness is determined by polling the [control plane](#control-plane)'s health on port 4566, which
 is mapped to a random host port.
 
+### Azure sidecar image substitution
+
+`WithSidecarImageSubstitution()` opts service-default images into
+`TestcontainersSettings.ImageNameSubstitution` followed by the configured Hub image prefix.
+The default catalogs are bound to the emulator images pinned in this repository's contract and
+fallback test sets. Other tags, custom builds and digest-only references require an `images`
+dictionary containing the defaults for that exact emulator version. Artemis defaults must match
+the emulator's patched broker libraries, so a catalog is never guessed for `latest`.
+Stock references and their configured Testcontainers substitutions are recognized. A tag cannot
+verify image contents: a rebuilt image must supply its own catalog even if it reuses a stock tag.
+
+```csharp
+// emulatorImage identifies a supported, versioned emulator image.
+await using var floci = new FlociAzBuilder(emulatorImage)
+    .WithServiceBus(new ServiceBusConfig { Mocked = false })
+    .WithSidecarImageSubstitution()
+    .Build();
+```
+
+The opt-in reads only the registries used by applicable catalog entries. It resolves Docker
+registry-specific credential helpers, the global credential store and inline file auths, with
+`DOCKER_AUTH_CONFIG` as a fallback. Username/password credentials are forwarded through Floci's
+registry-credentials settings. A `credentialResolver` callback can supply credentials for other
+configuration sources; it receives normalized registry hosts (`docker.io` for Docker Hub aliases). Identity-token-only credentials need an explicit username/password resolver.
+Generated Docker Hub defaults are fully qualified when credentials are forwarded so the emulator
+can match their registry. Explicit images keep their spelling; use a qualified registry name when
+forwarding authentication for an explicit override. Existing image overrides and explicit registry credential entries are preserved, and
+inactive backends are skipped. Resource-supplied images and the console image are outside this
+service-default catalog; configure those explicitly.
+
 ### Control plane
 
 Every cloud's container talks to the same control-plane contract under `/_floci`:

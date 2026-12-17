@@ -9,6 +9,13 @@ namespace Floci.Testcontainers.Az;
 [PublicAPI]
 public sealed class FlociAzConfiguration : ContainerConfiguration
 {
+    internal FlociAzConfiguration(SidecarImageSubstitution sidecarSubstitution)
+    {
+        SidecarSubstitution = sidecarSubstitution;
+    }
+
+    internal SidecarImageSubstitution? SidecarSubstitution { get; }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FlociAzConfiguration" /> class.
     /// </summary>
@@ -66,6 +73,7 @@ public sealed class FlociAzConfiguration : ContainerConfiguration
         : base(oldValue, newValue)
     {
         DockerSocket = BuildConfiguration.Combine(oldValue.DockerSocket, newValue.DockerSocket);
+        SidecarSubstitution = newValue.SidecarSubstitution ?? oldValue.SidecarSubstitution;
         ServiceConfigs = FlociServiceConfigs.Combine(oldValue.ServiceConfigs, newValue.ServiceConfigs);
     }
 
