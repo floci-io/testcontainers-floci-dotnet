@@ -7,6 +7,12 @@ using JetBrains.Annotations;
 namespace Floci.Testcontainers.Aws;
 
 /// <inheritdoc cref="DockerContainer" />
+/// <remarks>
+/// On each managed start, the emulator receives its randomly mapped endpoint as <c>FLOCI_BASE_URL</c>.
+/// Setting <c>FLOCI_BASE_URL</c> or <c>FLOCI_HOSTNAME</c> explicitly bypasses this startup wrapper.
+/// Reused containers and read-only root filesystems also require an explicit advertised endpoint.
+/// Restart through <see cref="DockerContainer.StartAsync" /> to refresh the mapped endpoint.
+/// </remarks>
 [PublicAPI]
 public sealed class FlociContainer : DockerContainer, IFlociControlPlaneContainer
 {
@@ -14,14 +20,42 @@ public sealed class FlociContainer : DockerContainer, IFlociControlPlaneContaine
 
     private readonly FlociConfiguration _configuration;
 
+    private readonly FlociBaseUrlStartup _baseUrlStartup;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FlociContainer" /> class.
     /// </summary>
     /// <param name="configuration">The container configuration.</param>
     public FlociContainer(FlociConfiguration configuration)
-        : base(configuration)
+        : this(configuration, new FlociBaseUrlStartup(configuration))
+    {
+    }
+
+    private FlociContainer(FlociConfiguration configuration, FlociBaseUrlStartup startup)
+        : base(startup.Configure())
     {
         _configuration = configuration;
+        _baseUrlStartup = startup;
+    }
+
+    /// <inheritdoc />
+    protected override async Task<string> UnsafeCreateContainerAsync(CancellationToken ct = default)
+    {
+        _baseUrlStartup.CreationToken = ct;
+        return await base.UnsafeCreateContainerAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    protected override async Task UnsafeStartContainerAsync(CancellationToken ct = default)
+    {
+        if (_baseUrlStartup.Wrapped)
+        {
+            // Copying into a stopped container is supported by Docker. Clear the old gate
+            // before start so the previous script cannot race with the new mapped endpoint.
+            await CopyAsync(Array.Empty<byte>(), FlociBaseUrlStartup.ReadyPath, ct: ct).ConfigureAwait(false);
+        }
+
+        await base.UnsafeStartContainerAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>
