@@ -97,7 +97,7 @@ For each service:
 3. **Unit test** — `tests/Floci.Testcontainers.Aws.Tests/<Service>ConfigTest.cs`: defaults, default env output,
    custom env output, disabled-only.
 4. **Integration test** — `tests/Floci.Testcontainers.Aws.IntegrationTests/<Service>ServiceTest.cs`: an
-   `IAsyncLifetime` that starts a `FlociBuilder().Build()` and does a real round-trip via the AWS SDK client
+   `IAsyncLifetime` that starts a `new FlociBuilder(TestImages.Floci).Build()` and does a real round-trip via the AWS SDK client
    pointed at `GetEndpoint()`. Add the `AWSSDK.<Service>` package to the integration project.
 5. Container-based services (those that make Floci spawn sibling containers) additionally override
    `RequiresDockerAccess` / `FixedHostPorts`, are added to the `SocketServices` of `AwsCloud.Descriptor`
