@@ -10,6 +10,8 @@ namespace Floci.Testcontainers.Aws;
 /// <remarks>
 /// On each managed start, the emulator receives its randomly mapped endpoint as <c>FLOCI_BASE_URL</c>.
 /// Setting <c>FLOCI_BASE_URL</c> or <c>FLOCI_HOSTNAME</c> explicitly bypasses this startup wrapper.
+/// A hostname can intentionally advertise a sibling-container alias with its internal port.
+/// For a custom hostname with a published host port, supply the complete <c>FLOCI_BASE_URL</c>.
 /// Reused containers and read-only root filesystems also require an explicit advertised endpoint.
 /// Restart through <see cref="DockerContainer.StartAsync" /> to refresh the mapped endpoint.
 /// </remarks>

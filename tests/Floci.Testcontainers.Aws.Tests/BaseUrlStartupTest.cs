@@ -52,4 +52,20 @@ public sealed class BaseUrlStartupTest
         Assert.False(startup.Wrapped);
         Assert.Equal(new[] { "/bin/floci" }, parameters.Entrypoint);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExplicitlyClearedEntrypointDoesNotInspectOrRestoreImageCommand(bool emptySentinel)
+    {
+        var startup = new FlociBaseUrlStartup(new FlociConfiguration());
+        var parameters = new CreateContainerParameters
+        {
+            Entrypoint = emptySentinel ? new[] { string.Empty } : System.Array.Empty<string>(),
+            Cmd = new[] { "/bin/sh", "-c", "echo cleared" },
+        };
+        startup.Prepare(parameters);
+        Assert.True(startup.Wrapped);
+        Assert.Equal(new[] { "/bin/sh" }, parameters.Entrypoint);
+    }
 }

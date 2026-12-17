@@ -61,6 +61,8 @@ internal sealed class FlociBaseUrlStartup
     {
         _command = null;
         // A reused container can already be running, so it cannot wait for this instance's script.
+        // A hostname override can intentionally advertise a container-network alias and its
+        // internal port, so keep the family-wide explicit opt-out rather than imposing a host port.
         if (_configuration.Reuse == true || HasEnvironment(parameters.Env, "FLOCI_BASE_URL")
             || HasEnvironment(parameters.Env, "FLOCI_HOSTNAME"))
         {
@@ -75,9 +77,14 @@ internal sealed class FlociBaseUrlStartup
             return;
         }
 
-        var entrypoint = parameters.Entrypoint?.ToArray() ?? Array.Empty<string>();
+        var cleared = parameters.Entrypoint?.Count == 1 && parameters.Entrypoint[0] == string.Empty;
+        var entrypoint = cleared ? Array.Empty<string>() : parameters.Entrypoint?.ToArray() ?? Array.Empty<string>();
         var command = parameters.Cmd?.ToArray() ?? Array.Empty<string>();
-        if (entrypoint.Length == 0)
+        // Docker distinguishes an omitted entrypoint from an explicitly cleared one. Its empty
+        // string sentinel clears the entrypoint and also suppresses image-command inheritance.
+        var inheritEntrypoint = parameters.Entrypoint is null;
+        var inheritCommand = !cleared && entrypoint.Length == 0 && command.Length == 0;
+        if (inheritEntrypoint || inheritCommand)
         {
             using var client = _configuration.DockerEndpointAuthConfig.GetDockerClientBuilder(Guid.NewGuid()).Build();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CreationToken);
@@ -93,8 +100,12 @@ internal sealed class FlociBaseUrlStartup
                 return;
             }
 
-            entrypoint = image.Config?.Entrypoint?.ToArray() ?? Array.Empty<string>();
-            if (command.Length == 0)
+            if (inheritEntrypoint)
+            {
+                entrypoint = image.Config?.Entrypoint?.ToArray() ?? Array.Empty<string>();
+            }
+
+            if (inheritCommand)
             {
                 command = image.Config?.Cmd?.ToArray() ?? Array.Empty<string>();
             }

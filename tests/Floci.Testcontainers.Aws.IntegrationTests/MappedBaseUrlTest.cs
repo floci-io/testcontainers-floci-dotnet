@@ -100,4 +100,33 @@ public sealed class MappedBaseUrlTest
         await container.StartAsync();
         Assert.True(callbackRan);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PreservesExplicitlyClearedEntrypointWithReplacementCommand(bool emptySentinel)
+    {
+        using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var container = new FlociBuilder(TestImages.Floci)
+            .WithCreateParameterModifier(parameters =>
+                parameters.Entrypoint = emptySentinel ? new[] { string.Empty } : Array.Empty<string>())
+            .WithCommand("/bin/sh", "-c", "echo cleared-entrypoint-ran; exec sleep 60")
+            .WithWaitStrategy(DotNet.Testcontainers.Builders.Wait.ForUnixContainer().UntilMessageIsLogged("cleared-entrypoint-ran"))
+            .Build();
+        await container.StartAsync(cts.Token);
+    }
+
+    [Fact]
+    public async Task HostnameOptOutKeepsTheCallerContainerNetworkAddress()
+    {
+        await using var container = new FlociBuilder(TestImages.Floci)
+            .WithEnvironment("FLOCI_HOSTNAME", "sibling.example").Build();
+        await container.StartAsync();
+        using var sqs = new AmazonSQSClient(container.AccessKey, container.SecretKey, new AmazonSQSConfig
+        {
+            ServiceURL = container.GetEndpoint(), AuthenticationRegion = container.Region,
+        });
+        var queue = await sqs.CreateQueueAsync(new CreateQueueRequest { QueueName = "sibling-address" });
+        Assert.Equal("sibling.example:4566", new Uri(queue.QueueUrl).Authority);
+    }
 }
