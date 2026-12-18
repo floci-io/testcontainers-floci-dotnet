@@ -9,7 +9,7 @@ internal static class TestImages
     /// <summary>
     /// The image the suite runs on: a release that serves the <c>/_floci</c> control-plane contract.
     /// </summary>
-    public const string FlociAz = "floci/floci-az:0.18.0";
+    public const string FlociAz = "floci/floci-az:0.20.0";
 
     /// <summary>
     /// A release that predates the <c>/_floci</c> contract, for the control-plane fallback tests

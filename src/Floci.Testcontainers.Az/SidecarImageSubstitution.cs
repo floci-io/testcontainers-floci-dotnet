@@ -173,13 +173,13 @@ internal sealed class SidecarImageSubstitution
         var stockReference = emulator.Repository == stock.Repository
             && (string.IsNullOrEmpty(emulator.GetHostname()) || DockerSidecarCredentials.Normalize(emulator.GetHostname()) == "docker.io");
         var substitutedStock = Substitute(stock);
-        if ((emulator.Tag != "0.18.0" && emulator.Tag != "0.15.0") || !string.IsNullOrEmpty(emulator.Digest)
+        if ((emulator.Tag != "0.20.0" && emulator.Tag != "0.18.0" && emulator.Tag != "0.15.0") || !string.IsNullOrEmpty(emulator.Digest)
             || (!stockReference && emulator.FullName != substitutedStock.FullName))
         {
             throw new InvalidOperationException("Sidecar defaults are verified for the repository's contract and pre-contract Azure image versions only. Supply an explicit images catalog for this emulator image.");
         }
 
-        // Version-bound sources: floci-az tags 0.15.0 and 0.18.0 application.yml and Cosmos engines.
+        // Version-bound sources: floci-az tags 0.15.0, 0.18.0 and 0.20.0 application.yml and Cosmos engines.
         // Artemis must match this image's patched jars; never reuse this catalog for another tag.
         var artemis = emulator.Tag == "0.15.0" ? "apache/activemq-artemis:2.44.0" : "apache/artemis:2.57.0";
         var images = new Dictionary<string, string>
@@ -200,9 +200,17 @@ internal sealed class SidecarImageSubstitution
             [Prefix + "COSMOS_ENGINES_CASSANDRA_IMAGE"] = "scylladb/scylla:6.2",
             [Prefix + "COSMOS_ENGINES_GREMLIN_IMAGE"] = "tinkerpop/gremlin-server:latest",
         };
-        if (emulator.Tag == "0.18.0")
+        if (emulator.Tag != "0.15.0")
         {
             images[Prefix + "SEARCH_ENGINE_IMAGE"] = "solr:10.1.0-slim";
+        }
+
+        if (emulator.Tag == "0.20.0")
+        {
+            images[Prefix + "EVENT_HUB_REDPANDA_IMAGE"] = "redpandadata/redpanda:v26.3.1";
+            images[Prefix + "SQL_IMAGE"] = "mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04";
+            images[Prefix + "AKS_DEFAULT_IMAGE"] = "rancher/k3s:v1.37.2-k3s1";
+            images[Prefix + "COSMOS_ENGINES_GREMLIN_IMAGE"] = "tinkerpop/gremlin-server:3.7.8";
         }
 
         return images;

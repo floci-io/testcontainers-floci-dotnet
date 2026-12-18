@@ -118,6 +118,23 @@ public sealed class SidecarImageTest
     }
 
     [Fact]
+    public void UsesReleasedDefaultsForTheCurrentAzureImage()
+    {
+        var option = new SidecarImageSubstitution(null, _ => null);
+        var result = option.Environment(new DockerImage("floci/floci-az:0.20.0"), new Dictionary<string, string>
+        {
+            ["FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_ENABLED"] = "true",
+            ["FLOCI_AZ_SERVICES_SQL_MOCKED"] = "false",
+            ["FLOCI_AZ_SERVICES_AKS_MOCKED"] = "false",
+            ["FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_ENABLED"] = "true",
+        });
+        Assert.Equal("redpandadata/redpanda:v26.3.1", result["FLOCI_AZ_SERVICES_EVENT_HUB_REDPANDA_IMAGE"]);
+        Assert.Equal("mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04", result["FLOCI_AZ_SERVICES_SQL_IMAGE"]);
+        Assert.Equal("rancher/k3s:v1.37.2-k3s1", result["FLOCI_AZ_SERVICES_AKS_DEFAULT_IMAGE"]);
+        Assert.Equal("tinkerpop/gremlin-server:3.7.8", result["FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_IMAGE"]);
+    }
+
+    [Fact]
     public void CredentialsUseHelperStoreThenInlinePrecedenceWithoutCrossRegistryLeaks()
     {
         using var json = JsonDocument.Parse("{\"credHelpers\":{\"private.test\":\"specific\"},\"credsStore\":\"global\",\"auths\":{\"private.test\":{\"auth\":\"dXNlcjpwYXNzOndpdGg6Y29sb25z\"}}}");

@@ -9,10 +9,10 @@
 
 # Contract images: releases that serve the /_floci control plane. The
 # whole integration suite runs on these. TestImages.Floci, .FlociAz, .FlociGcp, .FlociOci.
-floci/floci:2.6.0
-floci/floci-az:0.18.0
-floci/floci-gcp:0.14.0
-floci/floci-oci:0.7.0
+floci/floci:2.7.0
+floci/floci-az:0.20.0
+floci/floci-gcp:0.16.0
+floci/floci-oci:0.9.1
 
 # Pre-contract images: releases before /_floci, for the control-plane fallback tests
 # (ControlPlaneFallbackTest) only. TestImages.FlociPreContract, .FlociAzPreContract,
