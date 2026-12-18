@@ -68,6 +68,8 @@ internal sealed class FlociControlPlane
 
     private volatile string? _readinessInitPath;
 
+    private volatile bool _healthConfirmsNoInit;
+
     /// <summary>Initializes a new instance of the <see cref="FlociControlPlane" /> class.</summary>
     /// <param name="cloud">The emulator's descriptor.</param>
     /// <param name="http">The client to send requests with; a shared one by default.</param>
@@ -138,6 +140,7 @@ internal sealed class FlociControlPlane
             }
 
             CheckCloud(body);
+            _healthConfirmsNoInit = IsPreContractAzureHealth(body);
             return response.StatusCode == HttpStatusCode.OK;
         }
     }
@@ -166,11 +169,11 @@ internal sealed class FlociControlPlane
             using var response = await (http ?? _http).GetAsync(Url(baseUrl, path!), ct).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                if (selected is null && Mode != ControlPlaneMode.Legacy
-                    && Cloud.LegacyPaths.Health == Cloud.ContractPaths.Health && Cloud.LegacyPaths.Init != path)
+                // Azure shared this health path before init existed. A missing route alone
+                // cannot distinguish an old image from a temporarily unavailable contract route.
+                if (selected is null && Mode == ControlPlaneMode.Unknown && _healthConfirmsNoInit)
                 {
-                    _readinessInitPath = Cloud.LegacyPaths.Init ?? string.Empty;
-                    return _readinessInitPath.Length == 0;
+                    return true;
                 }
 
                 return false;
@@ -339,6 +342,28 @@ internal sealed class FlociControlPlane
 
     private static InvalidOperationException TlsCertificateUnavailable(HttpStatusCode status, string body, string hint) =>
         new($"TLS certificate not available (HTTP {(int)status}): {body}. {hint}");
+
+    private bool IsPreContractAzureHealth(string body)
+    {
+        if (Cloud.Name != "az")
+        {
+            return false;
+        }
+
+        try
+        {
+            using var answer = JsonDocument.Parse(body);
+            return answer.RootElement.ValueKind == JsonValueKind.Object
+                && answer.RootElement.TryGetProperty("version", out var version)
+                && version.ValueKind == JsonValueKind.String
+                && Version.TryParse(version.GetString(), out var released)
+                && released.Major == 0 && released.Minor < 18;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Records what an answer on a contract path says about the image, when its legacy path differs:

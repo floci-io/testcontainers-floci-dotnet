@@ -423,10 +423,38 @@ public sealed class ControlPlaneTest
     public async Task ReadinessKeepsOldAzureWithoutInitWorking()
     {
         using var server = ContractServer("az");
+        server["GET /_floci/health"] = (200, "{\"status\":\"UP\",\"version\":\"0.17.0\"}");
         var plane = new FlociControlPlane(Az);
         Assert.True(await plane.ProbeReadyAsync(server.Url));
         Assert.True(await plane.ProbeReadyAsync(server.Url));
-        Assert.Single(server.Requests, r => r == "GET /_floci/init");
+        Assert.Equal(new[] { "GET /_floci/health", "GET /_floci/init", "GET /_floci/health", "GET /_floci/init" }, server.Requests);
+    }
+
+    [Theory]
+    [InlineData("0.18.0")]
+    [InlineData("0.20.0")]
+    [InlineData("dev")]
+    [InlineData("")]
+    public async Task AzureInitNotFoundWithoutLegacyEvidenceKeepsWaiting(string version)
+    {
+        using var server = ContractServer("az");
+        server["GET /_floci/health"] = (200, "{\"status\":\"UP\",\"version\":\"" + version + "\"}");
+        var plane = new FlociControlPlane(Az);
+        Assert.False(await plane.ProbeReadyAsync(server.Url));
+        server["GET /_floci/init"] = (200, "{\"completed\":{\"ready\":true}}");
+        Assert.True(await plane.ProbeReadyAsync(server.Url));
+    }
+
+    [Fact]
+    public async Task KnownContractAzureCannotSkipMissingInit()
+    {
+        using var server = ContractServer("az");
+        server["GET /_floci/health"] = (200, "{\"status\":\"UP\",\"version\":\"0.17.0\"}");
+        var plane = new FlociControlPlane(Az);
+        await plane.ResetAsync(server.Url);
+        Assert.Equal(ControlPlaneMode.Contract, plane.Mode);
+        Assert.False(await plane.ProbeReadyAsync(server.Url));
+        Assert.False(await plane.ProbeReadyAsync(server.Url));
     }
 
     private static CloudDescriptor Cloud(string name, ushort port, ControlPlanePaths legacy) =>

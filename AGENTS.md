@@ -215,7 +215,9 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
   path whose legacy path differs decides. 404 means legacy, anything else (200, 503 `DOWN`, 401)
   contract; a connection error decides nothing. The readiness wait polls `/_floci/health` and, after a
   404, the legacy health path (a 404 there keeps it retrying). After HTTP health succeeds, ProbeReadyAsync
-  requires init completed.ready; a missing init on an older Azure image retains health-only readiness.
+  requires init completed.ready. A missing Azure init uses health-only readiness only when the control plane
+  is already known to be legacy or health reports a released version older than 0.18.0. Unknown versions
+  keep waiting for init; a known contract image never downgrades on init 404.
 - **Per path on aws and az** (a refinement found during implementation): their older images already answer
   `/_floci/health`, so health cannot tell. A 404 on another contract path with a legacy entry retries
   that entry (az reset `/_admin/reset`, aws certificate `/_floci/ca.pem`), which is kept for the
