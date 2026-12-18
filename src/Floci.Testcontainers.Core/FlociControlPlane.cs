@@ -66,6 +66,8 @@ internal sealed class FlociControlPlane
 
     private volatile bool _legacyTlsCert;
 
+    private volatile string? _readinessInitPath;
+
     /// <summary>Initializes a new instance of the <see cref="FlociControlPlane" /> class.</summary>
     /// <param name="cloud">The emulator's descriptor.</param>
     /// <param name="http">The client to send requests with; a shared one by default.</param>
@@ -137,6 +139,63 @@ internal sealed class FlociControlPlane
 
             CheckCloud(body);
             return response.StatusCode == HttpStatusCode.OK;
+        }
+    }
+
+    /// <summary>Checks health, then waits for completed startup hooks when the image serves init.</summary>
+    /// <param name="baseUrl">The emulator endpoint.</param>
+    /// <param name="http">The short-timeout readiness client.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Whether health and init readiness both succeeded.</returns>
+    public async Task<bool> ProbeReadyAsync(string baseUrl, HttpClient? http = null, CancellationToken ct = default)
+    {
+        if (!await ProbeHealthAsync(baseUrl, http, ct).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var selected = _readinessInitPath;
+        var path = selected ?? Paths.Init;
+        if (string.IsNullOrEmpty(path))
+        {
+            return true;
+        }
+
+        try
+        {
+            using var response = await (http ?? _http).GetAsync(Url(baseUrl, path!), ct).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                if (selected is null && Mode != ControlPlaneMode.Legacy
+                    && Cloud.LegacyPaths.Health == Cloud.ContractPaths.Health && Cloud.LegacyPaths.Init != path)
+                {
+                    _readinessInitPath = Cloud.LegacyPaths.Init ?? string.Empty;
+                    return _readinessInitPath.Length == 0;
+                }
+
+                return false;
+            }
+
+            _readinessInitPath = path;
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                return false;
+            }
+
+            using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return answer.RootElement.ValueKind == JsonValueKind.Object
+                && answer.RootElement.TryGetProperty("completed", out var completed)
+                && completed.ValueKind == JsonValueKind.Object
+                && completed.TryGetProperty("ready", out var ready)
+                && ready.ValueKind == JsonValueKind.True;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is HttpRequestException || (exception is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return false;
         }
     }
 

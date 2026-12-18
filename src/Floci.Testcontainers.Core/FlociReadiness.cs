@@ -12,7 +12,7 @@ using JetBrains.Annotations;
 namespace Floci.Testcontainers.Core;
 
 /// <summary>
-/// Readiness shared by the Floci cloud packages, beyond each module's plain-HTTP health wait.
+/// Readiness shared by the Floci cloud packages, including init readiness after each module's plain-HTTP health wait.
 /// </summary>
 [PublicAPI]
 public static class FlociReadiness
@@ -65,7 +65,8 @@ public static class FlociReadiness
     /// <summary>
     /// Returns the readiness wait every Floci container starts with: <c>GET /_floci/health</c> answers
     /// 200, or, once it has answered 404 (an image older than the contract), the cloud's legacy health
-    /// path does. The switch is kept in the container's control plane, which its reset and TLS
+    /// path does. Init must then report completed.ready, unless that image has no init endpoint.
+    /// The switch is kept in the container's control plane, which its reset and TLS
     /// certificate calls then follow.
     /// </summary>
     /// <param name="cloud">The emulator's descriptor.</param>
@@ -100,7 +101,9 @@ public static class FlociReadiness
         {
             var scheme = _tls ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
             var baseUrl = FlociHost.BaseUrl(scheme, container.Hostname, container.GetMappedPublicPort(_cloud.Port));
-            return ControlPlaneOf(_cloud, container).ProbeHealthAsync(baseUrl, _http);
+            return _tls
+                ? ControlPlaneOf(_cloud, container).ProbeHealthAsync(baseUrl, _http)
+                : ControlPlaneOf(_cloud, container).ProbeReadyAsync(baseUrl, _http);
         }
     }
 }

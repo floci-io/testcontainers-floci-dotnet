@@ -376,6 +376,59 @@ public sealed class ControlPlaneTest
         Assert.DoesNotContain(server.Requests, request => request.StartsWith("POST", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("aws")]
+    [InlineData("az")]
+    [InlineData("gcp")]
+    [InlineData("oci")]
+    public async Task ReadinessWaitsForCompletedReady(string cloud)
+    {
+        using var server = ContractServer(cloud);
+        server["GET /_floci/init"] = (200, "{\"completed\":{\"ready\":false}}");
+        var descriptor = cloud switch { "aws" => Aws, "az" => Az, "gcp" => Gcp, _ => Oci };
+        var plane = new FlociControlPlane(descriptor);
+        Assert.False(await plane.ProbeReadyAsync(server.Url));
+        server["GET /_floci/init"] = (200, "{\"completed\":{\"ready\":true}}");
+        Assert.True(await plane.ProbeReadyAsync(server.Url));
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("{}")]
+    [InlineData("{\"ready\":true}")]
+    [InlineData("{\"completed\":{\"ready\":\"true\"}}")]
+    [InlineData("{\"completed\":{\"ready\":1}}")]
+    [InlineData("{\"scripts\":{\"ready\":true}}")]
+    public async Task ReadinessRejectsMalformedOrUnrelatedReady(string body)
+    {
+        using var server = ContractServer("gcp");
+        server["GET /_floci/init"] = (200, body);
+        Assert.False(await new FlociControlPlane(Gcp).ProbeReadyAsync(server.Url));
+        Assert.DoesNotContain("GET /_floci-gcp/init", server.Requests);
+    }
+
+    [Theory]
+    [InlineData(401)]
+    [InlineData(404)]
+    [InlineData(500)]
+    public async Task ReadinessDoesNotDowngradeCurrentInitErrors(int status)
+    {
+        using var server = ContractServer("oci");
+        server["GET /_floci/init"] = (status, "{\"completed\":{\"ready\":true}}");
+        Assert.False(await new FlociControlPlane(Oci).ProbeReadyAsync(server.Url));
+        Assert.DoesNotContain("GET /_floci-oci/init", server.Requests);
+    }
+
+    [Fact]
+    public async Task ReadinessKeepsOldAzureWithoutInitWorking()
+    {
+        using var server = ContractServer("az");
+        var plane = new FlociControlPlane(Az);
+        Assert.True(await plane.ProbeReadyAsync(server.Url));
+        Assert.True(await plane.ProbeReadyAsync(server.Url));
+        Assert.Single(server.Requests, r => r == "GET /_floci/init");
+    }
+
     private static CloudDescriptor Cloud(string name, ushort port, ControlPlanePaths legacy) =>
         new(name, port, "FLOCI_X_", legacy, Array.Empty<SocketService>());
 
