@@ -249,10 +249,10 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
   only when enabled. Top-level: `FLOCI_DEFAULT_REGION` / `FLOCI_DEFAULT_ACCOUNT_ID` /
   `FLOCI_DEFAULT_AVAILABILITY_ZONE`. Verified against the running image — match Java keys exactly.
 - Endpoint is `GetEndpoint()` (`http://host:mappedPort/`); credentials are dummy `test`/`test`.
-- Image: the integration tests run on `TestImages.Floci` (`floci/floci:2.6.0`, the first with the
-  `/_floci` contract) and the fallback tests on `TestImages.FlociPreContract` (`floci/floci:2.3.0`);
+- Image: the integration tests run on the current stable contract image in `TestImages.Floci`
+  and the fallback tests on `TestImages.FlociPreContract`;
   keep both in sync with `.github/docker-images.txt` (the CI cache). The `[Obsolete]` `FlociBuilder`
-  default is still `floci/floci:2.3.0`, which works through the fallback; moving it is a Lead call.
+  default follows the current stable AWS test image; its deprecation and explicit-image constructors remain.
   Port 4566, native arm64.
 
 ## Gotchas
