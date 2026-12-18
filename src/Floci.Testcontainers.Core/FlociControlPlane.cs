@@ -66,6 +66,10 @@ internal sealed class FlociControlPlane
 
     private volatile bool _legacyTlsCert;
 
+    private volatile string? _readinessInitPath;
+
+    private volatile bool _healthConfirmsNoInit;
+
     /// <summary>Initializes a new instance of the <see cref="FlociControlPlane" /> class.</summary>
     /// <param name="cloud">The emulator's descriptor.</param>
     /// <param name="http">The client to send requests with; a shared one by default.</param>
@@ -136,7 +140,65 @@ internal sealed class FlociControlPlane
             }
 
             CheckCloud(body);
+            _healthConfirmsNoInit = IsPreContractAzureHealth(body);
             return response.StatusCode == HttpStatusCode.OK;
+        }
+    }
+
+    /// <summary>Checks health, then waits for completed startup hooks when the image serves init.</summary>
+    /// <param name="baseUrl">The emulator endpoint.</param>
+    /// <param name="http">The short-timeout readiness client.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Whether health and init readiness both succeeded.</returns>
+    public async Task<bool> ProbeReadyAsync(string baseUrl, HttpClient? http = null, CancellationToken ct = default)
+    {
+        if (!await ProbeHealthAsync(baseUrl, http, ct).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var selected = _readinessInitPath;
+        var path = selected ?? Paths.Init;
+        if (string.IsNullOrEmpty(path))
+        {
+            return true;
+        }
+
+        try
+        {
+            using var response = await (http ?? _http).GetAsync(Url(baseUrl, path!), ct).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                // Azure shared this health path before init existed. A missing route alone
+                // cannot distinguish an old image from a temporarily unavailable contract route.
+                if (selected is null && Mode == ControlPlaneMode.Unknown && _healthConfirmsNoInit)
+                {
+                    return true;
+                }
+
+                return false;
+            }
+
+            _readinessInitPath = path;
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                return false;
+            }
+
+            using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+            return answer.RootElement.ValueKind == JsonValueKind.Object
+                && answer.RootElement.TryGetProperty("completed", out var completed)
+                && completed.ValueKind == JsonValueKind.Object
+                && completed.TryGetProperty("ready", out var ready)
+                && ready.ValueKind == JsonValueKind.True;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is HttpRequestException || (exception is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return false;
         }
     }
 
@@ -280,6 +342,28 @@ internal sealed class FlociControlPlane
 
     private static InvalidOperationException TlsCertificateUnavailable(HttpStatusCode status, string body, string hint) =>
         new($"TLS certificate not available (HTTP {(int)status}): {body}. {hint}");
+
+    private bool IsPreContractAzureHealth(string body)
+    {
+        if (Cloud.Name != "az")
+        {
+            return false;
+        }
+
+        try
+        {
+            using var answer = JsonDocument.Parse(body);
+            return answer.RootElement.ValueKind == JsonValueKind.Object
+                && answer.RootElement.TryGetProperty("version", out var version)
+                && version.ValueKind == JsonValueKind.String
+                && Version.TryParse(version.GetString(), out var released)
+                && released.Major == 0 && released.Minor < 18;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Records what an answer on a contract path says about the image, when its legacy path differs:

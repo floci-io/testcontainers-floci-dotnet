@@ -206,7 +206,7 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
 | Purpose | Contract path | Legacy fallback on 404 (`<Cloud>.Descriptor.LegacyPaths`) |
 |---|---|---|
 | Health / readiness | `GET /_floci/health` | aws, az: same path. gcp `/_floci-gcp/health`, oci `/_floci-oci/health` |
-| Hook-aware readiness | `GET /_floci/init` | gcp `/_floci-gcp/init`, oci `/_floci-oci/init`, az none. Declared only: no .NET wait uses init |
+| Hook-aware readiness | `GET /_floci/init` | gcp `/_floci-gcp/init`, oci `/_floci-oci/init`, az none. Waits for completed.ready after HTTP health; old az without init uses health |
 | State reset | `POST /_floci/state/reset` (any 2xx) | az `/_admin/reset` (204), gcp `/_floci-gcp/state/reset`, oci `/_floci-oci/state/reset` |
 | TLS certificate | `GET /_floci/tls-cert` | aws `/_floci/ca.pem`, gcp `/_floci-gcp/tls-cert`, oci none ("not available") |
 
@@ -214,7 +214,10 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
   readiness wait through the internal `IFlociControlPlaneContainer`): the first answer on a contract
   path whose legacy path differs decides. 404 means legacy, anything else (200, 503 `DOWN`, 401)
   contract; a connection error decides nothing. The readiness wait polls `/_floci/health` and, after a
-  404, the legacy health path (a 404 there keeps it retrying).
+  404, the legacy health path (a 404 there keeps it retrying). After HTTP health succeeds, ProbeReadyAsync
+  requires init completed.ready. A missing Azure init uses health-only readiness only when the control plane
+  is already known to be legacy or health reports a released version older than 0.18.0. Unknown versions
+  keep waiting for init; a known contract image never downgrades on init 404.
 - **Per path on aws and az** (a refinement found during implementation): their older images already answer
   `/_floci/health`, so health cannot tell. A 404 on another contract path with a legacy entry retries
   that entry (az reset `/_admin/reset`, aws certificate `/_floci/ca.pem`), which is kept for the

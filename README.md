@@ -459,9 +459,14 @@ Every cloud's container talks to the same control-plane contract under `/_floci`
 
 | Purpose            | Contract path              | Used by                                           |
 |--------------------|----------------------------|---------------------------------------------------|
-| Health / readiness | `GET /_floci/health`       | the readiness wait (200 = ready)                  |
+| Health / readiness | `GET /_floci/health`       | `StartAsync()` first waits for HTTP 200                  |
+| Hook-aware readiness | `GET /_floci/init` | `StartAsync()` then waits for boolean `completed.ready: true` |
 | State reset        | `POST /_floci/state/reset` | `ResetAsync()`; any 2xx answer is success         |
 | TLS certificate    | `GET /_floci/tls-cert`     | `GetTlsCertificateAsync()`                        |
+
+Older Azure images without init use health-only readiness when the control plane is known to be legacy or
+health reports a released version older than 0.18.0. An unknown version or a known contract image keeps
+waiting for init when that endpoint returns 404.
 
 The contract ships in floci/floci 2.6.0, floci-az 0.18.0, floci-gcp 0.14.0 and floci-oci 0.7.0.
 Older images keep working: when a contract path answers 404, the container switches to that cloud's
