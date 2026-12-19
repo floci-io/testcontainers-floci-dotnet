@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.1.0...v1.2.0) (2026-12-18)
+
+
+### Features
+
+* **az:** resolve messaging connection strings from namespace ports ([#204](https://github.com/floci-io/testcontainers-floci-dotnet/issues/204)) ([225d381](https://github.com/floci-io/testcontainers-floci-dotnet/commit/225d3816875d4e5b20ed319bbd088b1e6aab6381))
+* **az:** substitute sidecar images and forward registry credentials ([#205](https://github.com/floci-io/testcontainers-floci-dotnet/issues/205)) ([82b3348](https://github.com/floci-io/testcontainers-floci-dotnet/commit/82b33488d2e47686c6b4a7202f871049525a0b08))
+* call the /_floci control plane on every cloud, with a fallback for older images ([#187](https://github.com/floci-io/testcontainers-floci-dotnet/issues/187)) ([47a54c7](https://github.com/floci-io/testcontainers-floci-dotnet/commit/47a54c7735b6b802fc2edc533747ba2c854cdb9b))
+
+
+### Bug Fixes
+
+* align modules with current stable emulator releases ([02e486c](https://github.com/floci-io/testcontainers-floci-dotnet/commit/02e486c20abfaff877d9d4a2c0295d54d6724ab9))
+* **aws:** configure EMR sockets and mapped endpoints before boot ([#202](https://github.com/floci-io/testcontainers-floci-dotnet/issues/202)) ([70b9adf](https://github.com/floci-io/testcontainers-floci-dotnet/commit/70b9adf5557c9585ec4512088e22ccf66a97b596))
+* **cloudfront:** let the distribution suffix follow the partition ([#155](https://github.com/floci-io/testcontainers-floci-dotnet/issues/155)) ([80acaac](https://github.com/floci-io/testcontainers-floci-dotnet/commit/80acaac0944c16b21ae4f8e0696375aeb1982328))
+* **core:** wait for initialization hooks during startup ([#214](https://github.com/floci-io/testcontainers-floci-dotnet/issues/214)) ([eb03b66](https://github.com/floci-io/testcontainers-floci-dotnet/commit/eb03b66a41eb00778301ae6e0c44153aac4823cc))
+* **deps:** Bump Testcontainers across 4 directories ([#189](https://github.com/floci-io/testcontainers-floci-dotnet/issues/189)) ([06530bd](https://github.com/floci-io/testcontainers-floci-dotnet/commit/06530bd38837d82d14df120c2ce3615f3928b0ba))
+* **deps:** pin the patched System.Formats.Cbor in the aws integration tests ([#188](https://github.com/floci-io/testcontainers-floci-dotnet/issues/188)) ([5b863ed](https://github.com/floci-io/testcontainers-floci-dotnet/commit/5b863ed12006b8c9524b82c720cf0b974db351a8))
+
 ## [1.1.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.0.1...v1.1.0) (2026-10-15)
 
 
