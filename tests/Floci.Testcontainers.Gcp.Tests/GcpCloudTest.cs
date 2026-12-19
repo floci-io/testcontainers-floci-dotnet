@@ -34,7 +34,7 @@ public sealed class GcpCloudTest
         Assert.Equal(
             new ControlPlanePaths("/_floci-gcp/health", "/_floci-gcp/init", "/_floci-gcp/state/reset", "/_floci-gcp/tls-cert"),
             cloud.LegacyPaths);
-        Assert.Equal("FLOCI_GCP_SERVICES_DOCKER_NETWORK", cloud.NetworkEnv);
+        Assert.Equal("FLOCI_GCP_DOCKER_NETWORK", cloud.NetworkEnv);
         Assert.Equal("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE", cloud.ResourceNamespaceEnv);
         Assert.Equal("FLOCI_GCP_SERVICES_GCS_ENABLED", cloud.ServiceEnv("GCS", "ENABLED"));
         Assert.Equal("QUARKUS_LOG_CATEGORY__IO_FLOCI_GCP__LEVEL", GcpCloud.LogLevelEnv);
