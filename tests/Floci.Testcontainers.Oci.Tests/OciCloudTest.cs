@@ -29,7 +29,7 @@ public sealed class OciCloudTest
         Assert.Equal("FLOCI_OCI_", cloud.EnvPrefix);
         Assert.Equal(ControlPlanePaths.Contract, cloud.ContractPaths);
         Assert.Equal(new ControlPlanePaths("/_floci-oci/health", "/_floci-oci/init", "/_floci-oci/state/reset", null), cloud.LegacyPaths);
-        Assert.Equal("FLOCI_OCI_SERVICES_DOCKER_NETWORK", cloud.NetworkEnv);
+        Assert.Equal("FLOCI_OCI_DOCKER_NETWORK", cloud.NetworkEnv);
         Assert.Equal("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE", cloud.ResourceNamespaceEnv);
         Assert.Equal("FLOCI_OCI_SERVICES_OBJECTSTORAGE_ENABLED", cloud.ServiceEnv("OBJECTSTORAGE", "ENABLED"));
         Assert.Equal("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL", OciCloud.LogLevelEnv);

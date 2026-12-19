@@ -620,7 +620,7 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
         var explicitEnvironment = DockerResourceConfiguration.Environments;
         foreach (var entry in Environments)
         {
-            if (!explicitEnvironment.ContainsKey(entry.Key))
+            if (!explicitEnvironment.ContainsKey(entry.Key) || EnvironmentAliases.IsAliased(entry.Key))
             {
                 builder = builder.WithEnvironment(entry.Key, entry.Value);
             }

@@ -73,7 +73,7 @@ public sealed class FlociServiceConfigs
     {
         if (_configs.Count == 0)
         {
-            return explicitEnvironment;
+            return EnvironmentAliases.Expand(explicitEnvironment);
         }
 
         var environment = new Dictionary<string, string>();
@@ -85,7 +85,8 @@ public sealed class FlociServiceConfigs
             }
         }
 
-        foreach (var entry in explicitEnvironment)
+        environment = EnvironmentAliases.Expand(environment).ToDictionary(entry => entry.Key, entry => entry.Value);
+        foreach (var entry in EnvironmentAliases.Expand(explicitEnvironment))
         {
             environment[entry.Key] = entry.Value;
         }
