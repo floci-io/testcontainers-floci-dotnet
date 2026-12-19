@@ -152,7 +152,7 @@ public sealed record CloudDescriptor(
         string.Equals(cloud, "aws", StringComparison.Ordinal) ? "floci (aws)" : "floci-" + cloud;
 
     /// <summary>Gets the env var naming the Docker network sibling containers join.</summary>
-    public string NetworkEnv => EnvPrefix + "SERVICES_DOCKER_NETWORK";
+    public string NetworkEnv => EnvPrefix + "DOCKER_NETWORK";
 
     /// <summary>Gets the env var that prefixes sibling container names, keeping parallel runs apart.</summary>
     public string ResourceNamespaceEnv => EnvPrefix + "DOCKER_RESOURCE_NAMESPACE";
