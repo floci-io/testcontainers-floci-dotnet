@@ -16,6 +16,10 @@ public sealed class EnvironmentAliasesTest
 
         Assert.NotNull(root);
         using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "contract/configuration-aliases.json")));
+        var expected = fixture.RootElement.GetProperty("aliases").EnumerateObject()
+            .ToDictionary(pair => pair.Name, pair => pair.Value.GetString()!);
+        Assert.Equal(expected.OrderBy(pair => pair.Key, StringComparer.Ordinal),
+            EnvironmentAliases.RuntimeAliases.OrderBy(pair => pair.Key, StringComparer.Ordinal));
         foreach (var pair in fixture.RootElement.GetProperty("aliases").EnumerateObject())
         {
             var canonical = pair.Name;
@@ -49,6 +53,15 @@ public sealed class EnvironmentAliasesTest
         Assert.Equal("caller", builder.Environments["FLOCI_SERVICES_DOCKER_NETWORK"]);
         var unrelated = new Dictionary<string, string> { ["FLOCI_GCP_SERVICES_GKE_DOCKER_NETWORK"] = "gke", ["FLOCI_WRONG_DOCKER_NETWORK"] = "other" };
         Assert.Equal(unrelated.Count, EnvironmentAliases.Expand(unrelated).Count);
+    }
+
+    [Fact]
+    public void RuntimeAliasContractCannotBeMutatedThroughItsDictionaryInterface()
+    {
+        var aliases = Assert.IsAssignableFrom<IDictionary<string, string>>(EnvironmentAliases.RuntimeAliases);
+        Assert.True(aliases.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => aliases.Add("FLOCI_EXTRA", "FLOCI_EXTRA_LEGACY"));
+        Assert.Throws<NotSupportedException>(() => aliases.Remove("FLOCI_DOCKER_NETWORK"));
     }
 
     private sealed record Setting(string Key, string? Value) : FlociServiceConfig

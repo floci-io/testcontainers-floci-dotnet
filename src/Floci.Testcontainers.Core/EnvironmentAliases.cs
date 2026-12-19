@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace Floci.Testcontainers.Core;
@@ -6,7 +7,7 @@ namespace Floci.Testcontainers.Core;
 /// <summary>Canonical settings and identity aliases retained for older emulator images.</summary>
 public static class EnvironmentAliases
 {
-    private static readonly IReadOnlyDictionary<string, string> Aliases = new Dictionary<string, string>
+    private static readonly IReadOnlyDictionary<string, string> Aliases = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
     {
         ["FLOCI_DOCKER_NETWORK"] = "FLOCI_SERVICES_DOCKER_NETWORK",
         ["FLOCI_AZ_DOCKER_NETWORK"] = "FLOCI_AZ_SERVICES_DOCKER_NETWORK",
@@ -15,7 +16,10 @@ public static class EnvironmentAliases
         ["FLOCI_DOCKER_HOST_OVERRIDE"] = "FLOCI_SERVICES_LAMBDA_DOCKER_HOST_OVERRIDE",
         ["FLOCI_AZ_DOCKER_HOST_OVERRIDE"] = "FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE",
         ["FLOCI_TLS_HTTPS_PORT"] = "FLOCI_TLS_AWS_HTTPS_PORT"
-    };
+    });
+
+    /// <summary>The complete immutable runtime mapping for contract verification.</summary>
+    internal static IReadOnlyDictionary<string, string> RuntimeAliases => Aliases;
 
     /// <summary>Whether a key is a canonical setting with an alias, or that alias.</summary>
     public static bool IsAliased(string key) => Aliases.ContainsKey(key) || Aliases.Values.Contains(key);
