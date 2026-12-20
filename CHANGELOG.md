@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+
+### Features
+
+* expand typed service configuration across clouds ([#217](https://github.com/floci-io/testcontainers-floci-dotnet/issues/217)) ([25db15c](https://github.com/floci-io/testcontainers-floci-dotnet/commit/25db15c7e4d9ad4cdc6e6bd37625d7513f05fd5d))
+
+
+### Bug Fixes
+
+* **config:** preserve canonical settings and legacy overrides ([#215](https://github.com/floci-io/testcontainers-floci-dotnet/issues/215)) ([6f7504f](https://github.com/floci-io/testcontainers-floci-dotnet/commit/6f7504f7e267c6b03ef0f23ee7379342fe849a6c))
+
 ## [1.2.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.1.0...v1.2.0) (2026-12-18)
 
 
