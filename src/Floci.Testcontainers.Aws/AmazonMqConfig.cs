@@ -7,6 +7,11 @@ using JetBrains.Annotations;
 namespace Floci.Testcontainers.Aws;
 
 /// <summary>Configuration for Floci's AMAZONMQ service.</summary>
+/// <remarks>
+/// The default allocation range contains ten ports, matching the Java Testcontainers module.
+/// Increase the corresponding count to test more concurrent resources; emulator server defaults
+/// can be wider. This module deliberately emits the selected inclusive maximum.
+/// </remarks>
 [PublicAPI]
 public sealed record AmazonMqConfig : FlociServiceConfig
 {
@@ -41,7 +46,7 @@ public sealed record AmazonMqConfig : FlociServiceConfig
         env[prefix + "DEFAULT_IMAGE"] = DefaultImage;
         env[prefix + "AMQP_HOST_PORT_BASE"] = AmqpHostPortBase.ToString(CultureInfo.InvariantCulture);
         env[prefix + "CONSOLE_HOST_PORT_BASE"] = ConsoleHostPortBase.ToString(CultureInfo.InvariantCulture);
-        env[prefix + "AMQP_HOST_PORT_MAX"] = (AmqpHostPortBase + AmqpHostPortsCount - 1).ToString(CultureInfo.InvariantCulture);
-        env[prefix + "CONSOLE_HOST_PORT_MAX"] = (ConsoleHostPortBase + ConsoleHostPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "AMQP_HOST_PORT_MAX"] = PortRange.Maximum(AmqpHostPortBase, AmqpHostPortsCount).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "CONSOLE_HOST_PORT_MAX"] = PortRange.Maximum(ConsoleHostPortBase, ConsoleHostPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

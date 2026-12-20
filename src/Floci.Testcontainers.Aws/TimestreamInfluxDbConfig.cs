@@ -7,6 +7,11 @@ using JetBrains.Annotations;
 namespace Floci.Testcontainers.Aws;
 
 /// <summary>Configuration for Floci's TIMESTREAM_INFLUXDB service.</summary>
+/// <remarks>
+/// The default allocation range contains ten ports, matching the Java Testcontainers module.
+/// Increase the corresponding count to test more concurrent resources; emulator server defaults
+/// can be wider. This module deliberately emits the selected inclusive maximum.
+/// </remarks>
 [PublicAPI]
 public sealed record TimestreamInfluxDbConfig : FlociServiceConfig
 {
@@ -45,6 +50,6 @@ public sealed record TimestreamInfluxDbConfig : FlociServiceConfig
         {
             env[prefix + "DOCKER_NETWORK"] = DockerNetwork;
         }
-        env[prefix + "HOST_PORT_MAX"] = (HostPortBase + HostPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "HOST_PORT_MAX"] = PortRange.Maximum(HostPortBase, HostPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

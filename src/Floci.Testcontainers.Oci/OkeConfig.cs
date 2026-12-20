@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Oci;
 
-/// <summary>Configuration for Floci's OKE service.</summary>
+/// <summary>
+/// Configuration for Floci's Kubernetes Engine (OKE) emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs each cluster as a k3s sibling container, so it needs the Docker socket unless <see cref="OciMockableServiceConfig.Mock" /> is set.
+/// Apply via <see cref="FlociOciBuilder.WithOke(OkeConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record OkeConfig : OciMockableServiceConfig
 {
@@ -40,6 +46,6 @@ public sealed record OkeConfig : OciMockableServiceConfig
         env[prefix + "KUBECONFIG_AUTH"] = KubeconfigAuth.ToString().ToLowerInvariant();
         env[prefix + "ENDPOINT_MODE"] = EndpointMode.ToString().ToLowerInvariant();
         env[prefix + "READY_TIMEOUT_SECONDS"] = ReadyTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
-        env[prefix + "API_SERVER_MAX_PORT"] = (ApiServerBasePort + ApiServerPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "API_SERVER_MAX_PORT"] = PortRange.Maximum(ApiServerBasePort, ApiServerPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

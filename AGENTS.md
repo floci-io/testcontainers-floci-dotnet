@@ -310,7 +310,7 @@ IoT and DSQL emulator listener ports use random host bindings; MemoryDB/MWAA pro
 host/container bindings. SES v1/v2 share `FLOCI_SERVICES_SES_ENABLED`; `WithSes` and `WithSesV2`
 target the same service and the later config replaces the earlier one.
 
-For Azure sidecar substitution, raw environment image values and nondefault typed image choices are
-authoritative. Generated typed defaults use the version-bound catalog before substitution; in
+For Azure sidecar substitution, raw environment image values and explicitly assigned typed image choices (including values equal to
+the library default) are authoritative. Generated, untouched typed defaults use the version-bound catalog before substitution; in
 particular older emulator images require their matching patched Artemis image. Do not classify
 generated config defaults as explicit caller images when applying authenticated substitution.

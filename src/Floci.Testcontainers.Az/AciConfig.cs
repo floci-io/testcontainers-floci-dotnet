@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's ACI service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Container Instances emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service starts each container group as real containers. It is mocked by default, so it needs the Docker socket only when the mock is switched off.
+/// Apply via <see cref="FlociAzBuilder.WithAci(AciConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record AciConfig : AzMockableServiceConfig
 {
@@ -16,7 +22,7 @@ public sealed record AciConfig : AzMockableServiceConfig
     /// <summary>Gets the base port setting.</summary>
     public int BasePort { get; init; } = 7500;
 
-    /// <summary>Gets the  setting.</summary>
+    /// <summary>Gets the number of ports in the inclusive range. Defaults to 10.</summary>
     public int PortsCount { get; init; } = 10;
 
     /// <inheritdoc />
@@ -27,6 +33,6 @@ public sealed record AciConfig : AzMockableServiceConfig
     {
         base.AddSettings(env, prefix);
         env[prefix + "BASE_PORT"] = BasePort.ToString(CultureInfo.InvariantCulture);
-        env[prefix + "MAX_PORT"] = (BasePort + PortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "MAX_PORT"] = PortRange.Maximum(BasePort, PortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

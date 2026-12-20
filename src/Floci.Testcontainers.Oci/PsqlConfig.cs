@@ -6,7 +6,12 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Oci;
 
-/// <summary>Configuration for Floci's PSQL service.</summary>
+/// <summary>Configuration for Floci's PostgreSQL database service.</summary>
+/// <remarks>
+/// The service launches real PostgreSQL containers by default, so the builder mounts the Docker socket.
+/// Set <see cref="OciMockableServiceConfig.Mock" /> to true for control-plane responses without containers.
+/// Apply via <see cref="FlociOciBuilder.WithPsql(PsqlConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record PsqlConfig : OciMockableServiceConfig
 {
@@ -32,6 +37,6 @@ public sealed record PsqlConfig : OciMockableServiceConfig
         env[prefix + "IMAGE"] = Image;
         env[prefix + "BASE_PORT"] = BasePort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "READY_TIMEOUT_SECONDS"] = ReadyTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
-        env[prefix + "MAX_PORT"] = (BasePort + PortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "MAX_PORT"] = PortRange.Maximum(BasePort, PortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

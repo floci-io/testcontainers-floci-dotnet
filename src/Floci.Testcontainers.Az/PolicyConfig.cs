@@ -6,7 +6,12 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's POLICY service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Policy emulation.
+/// </summary>
+/// <remarks>
+/// Apply via <see cref="FlociAzBuilder.WithPolicy(PolicyConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record PolicyConfig : AzServiceConfig
 {

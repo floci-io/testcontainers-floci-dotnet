@@ -7,7 +7,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's SERVICE_BUS service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Service Bus emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs its broker in a sibling container. It is mocked by default, so it needs the Docker socket only when the mock is switched off.
+/// Apply via <see cref="FlociAzBuilder.WithServiceBus(ServiceBusConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record ServiceBusConfig : AzMockableServiceConfig
 {
@@ -20,14 +26,21 @@ public sealed record ServiceBusConfig : AzMockableServiceConfig
     /// <summary>Gets the topology file setting.</summary>
     public string? TopologyFile { get; init; }
 
-    /// <summary>Gets the amqp port setting.</summary>
+    /// <summary>Gets the AmqpPort host port; zero lets Docker allocate an available port.</summary>
     public int AmqpPort { get; init; } = 5673;
 
-    /// <summary>Gets the amqp tls port setting.</summary>
+    /// <summary>Gets the AmqpTlsPort host port; zero lets Docker allocate an available port.</summary>
     public int AmqpTlsPort { get; init; } = 5674;
 
     /// <summary>Gets the artemis image setting.</summary>
-    public string ArtemisImage { get; init; } = "apache/artemis:2.57.0";
+    public string ArtemisImage
+    {
+        get => _artemisImage;
+        init { _artemisImage = value; _artemisImageExplicit = true; }
+    }
+
+    private string _artemisImage = "apache/artemis:2.57.0";
+    private bool _artemisImageExplicit;
 
     /// <summary>Gets the max delivery count setting.</summary>
     public int MaxDeliveryCount { get; init; } = 10;
@@ -36,14 +49,25 @@ public sealed record ServiceBusConfig : AzMockableServiceConfig
     public long LockDurationSeconds { get; init; } = 60;
 
     /// <summary>Gets inline JSON to copy into the emulator before startup.</summary>
+    /// <remarks>An explicit WithEnvironment destination belongs to the caller and suppresses this generated copy,
+    /// including when the explicit path equals the generated one. Map or copy that file explicitly.</remarks>
     public string? Topology { get; init; }
 
     internal string? ResolvedFile => TopologyFile ?? (Topology is not null ? "/tmp/floci-az-servicebus-topology.json" : null);
 
     /// <inheritdoc />
+    internal override string ResourceEnvironmentKey => "FLOCI_AZ_SERVICES_SERVICE_BUS_TOPOLOGY_FILE";
+
+    /// <inheritdoc />
     internal override IReadOnlyDictionary<string, byte[]> ResourceMappings => Topology is null
         ? new Dictionary<string, byte[]>()
         : new Dictionary<string, byte[]> { [ResolvedFile!] = Encoding.UTF8.GetBytes(Topology) };
+
+    /// <inheritdoc />
+    internal override IReadOnlyCollection<string> ExplicitEnvironmentKeys => new[]
+    {
+            _artemisImageExplicit ? EnvPrefix + "ARTEMIS_IMAGE" : null,
+    }.Where(key => key is not null).Select(key => key!).ToArray();
 
     /// <inheritdoc />
     protected override string ServiceKey => "SERVICE_BUS";

@@ -72,7 +72,7 @@ public sealed record EksConfig : FlociServiceConfig
     /// <summary>
     /// Gets the highest port in the EKS API server port range.
     /// </summary>
-    public int ApiServerMaxPort => ApiServerBasePort + ApiServerPortsCount - 1;
+    public int ApiServerMaxPort => PortRange.Maximum(ApiServerBasePort, ApiServerPortsCount);
 
     /// <inheritdoc />
     protected override string ServiceKey => "EKS";

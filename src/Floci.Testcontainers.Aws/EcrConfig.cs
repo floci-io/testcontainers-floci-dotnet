@@ -56,7 +56,7 @@ public sealed record EcrConfig : FlociServiceConfig
     /// <summary>
     /// Gets the highest port in the registry port range.
     /// </summary>
-    public int RegistryMaxPort => RegistryBasePort + RegistryPortsCount - 1;
+    public int RegistryMaxPort => PortRange.Maximum(RegistryBasePort, RegistryPortsCount);
 
     /// <inheritdoc />
     protected override string ServiceKey => "ECR";

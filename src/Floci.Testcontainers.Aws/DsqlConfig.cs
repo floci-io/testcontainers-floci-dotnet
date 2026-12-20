@@ -32,6 +32,8 @@ public sealed record DsqlConfig : FlociServiceConfig
     internal override bool RequiresDockerAccess => !Mock;
 
     /// <inheritdoc />
+    // DsqlEndpoint binds this listener inside the emulator and routes each connection to
+    // its cluster's PostgreSQL sibling. The database backend port itself is not exposed here.
     internal override IReadOnlyCollection<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment)
     {
         var mock = environment.TryGetValue("FLOCI_SERVICES_DSQL_MOCK", out var m) ? String.Equals(m, "true", StringComparison.OrdinalIgnoreCase) : Mock;

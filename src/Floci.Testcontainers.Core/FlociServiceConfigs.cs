@@ -40,6 +40,9 @@ public sealed class FlociServiceConfigs
         return new FlociServiceConfigs(new Dictionary<string, FlociServiceConfig>(Copy(_configs)) { [config.EnvPrefix] = config });
     }
 
+    /// <summary>Gets the surviving service settings by environment prefix.</summary>
+    internal FlociServiceConfig? Get(string prefix) => _configs.TryGetValue(prefix, out var config) ? config : null;
+
     /// <summary>
     /// Merges two sets the way builder configurations are merged: a service configured in
     /// <paramref name="newValue" /> replaces the same service in <paramref name="oldValue" />.
@@ -107,6 +110,29 @@ public sealed class FlociServiceConfigs
     /// <summary>Gets additional emulator listener ports using explicit overrides.</summary>
     internal IEnumerable<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) =>
         Ordered().Where(config => config.Enabled).SelectMany(config => config.RandomHostPorts(environment)).Distinct();
+
+    /// <summary>Gets only inline files whose destination remains owned by their typed config.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveResourceMappings(
+        IReadOnlyDictionary<string, string> environment, IReadOnlyDictionary<string, string> explicitEnvironment)
+    {
+        foreach (var config in Ordered().Where(config => config.Enabled))
+        {
+            foreach (var file in config.ResourceMappings)
+            {
+                var key = config.ResourceEnvironmentKey;
+                if (key is not null && (explicitEnvironment.ContainsKey(key)
+                    || !environment.TryGetValue(key, out var destination) || destination != file.Key))
+                {
+                    continue;
+                }
+                yield return file;
+            }
+        }
+    }
+
+    /// <summary>Gets keys explicitly assigned by surviving enabled typed configs.</summary>
+    internal IEnumerable<string> ExplicitEnvironmentKeys =>
+        Ordered().Where(config => config.Enabled).SelectMany(config => config.ExplicitEnvironmentKeys);
 
     private IEnumerable<FlociServiceConfig> Ordered() =>
         _configs.OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => entry.Value);

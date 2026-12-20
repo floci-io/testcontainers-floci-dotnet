@@ -6,7 +6,12 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's MANAGED_IDENTITY service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Managed Identity emulation.
+/// </summary>
+/// <remarks>
+/// Apply via <see cref="FlociAzBuilder.WithManagedIdentity(ManagedIdentityConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record ManagedIdentityConfig : AzServiceConfig
 {

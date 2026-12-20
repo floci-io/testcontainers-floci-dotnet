@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Core;
@@ -72,6 +73,12 @@ public abstract record FlociServiceConfig
 
     /// <summary>Gets UTF-8 or binary files copied into the emulator before startup, by container path.</summary>
     internal virtual IReadOnlyDictionary<string, byte[]> ResourceMappings => new Dictionary<string, byte[]>();
+
+    /// <summary>Gets the setting identifying a generated inline file destination.</summary>
+    internal virtual string? ResourceEnvironmentKey => null;
+
+    /// <summary>Gets typed environment settings explicitly assigned by the caller.</summary>
+    internal virtual IReadOnlyCollection<string> ExplicitEnvironmentKeys => Array.Empty<string>();
 
     /// <summary>
     /// Builds the environment variables that represent this configuration.

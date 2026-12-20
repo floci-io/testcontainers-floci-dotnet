@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Gcp;
 
-/// <summary>Configuration for Floci's GKE service.</summary>
+/// <summary>
+/// Configuration for Floci's Google Kubernetes Engine (GKE) emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs each cluster as a k3s sibling container, so it needs the Docker socket unless <see cref="GcpMockableServiceConfig.Mock" /> is set.
+/// Apply via <see cref="FlociGcpBuilder.WithGke(GkeConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record GkeConfig : GcpMockableServiceConfig
 {
@@ -16,7 +22,7 @@ public sealed record GkeConfig : GcpMockableServiceConfig
     /// <summary>Gets the api server base port setting.</summary>
     public int ApiServerBasePort { get; init; } = 6550;
 
-    /// <summary>Gets the  setting.</summary>
+    /// <summary>Gets the number of ports in the inclusive range. Defaults to 10.</summary>
     public int ApiServerPortsCount { get; init; } = 10;
 
     /// <summary>Gets the keep running on shutdown setting.</summary>
@@ -43,6 +49,6 @@ public sealed record GkeConfig : GcpMockableServiceConfig
         {
             env[prefix + "DOCKER_NETWORK"] = DockerNetwork;
         }
-        env[prefix + "API_SERVER_MAX_PORT"] = (ApiServerBasePort + ApiServerPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "API_SERVER_MAX_PORT"] = PortRange.Maximum(ApiServerBasePort, ApiServerPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

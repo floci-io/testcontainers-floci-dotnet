@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Oci;
 
-/// <summary>Configuration for Floci's FUNCTIONS service.</summary>
+/// <summary>
+/// Configuration for Floci's Functions emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs invocations on an Fn Project server sibling container, so it needs the Docker socket unless <see cref="OciMockableServiceConfig.Mock" /> is set.
+/// Apply via <see cref="FlociOciBuilder.WithFunctions(OciFunctionsConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record OciFunctionsConfig : OciMockableServiceConfig
 {
@@ -32,6 +38,6 @@ public sealed record OciFunctionsConfig : OciMockableServiceConfig
         env[prefix + "SERVER_IMAGE"] = ServerImage;
         env[prefix + "SERVER_BASE_PORT"] = ServerBasePort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "STARTUP_TIMEOUT_SECONDS"] = StartupTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
-        env[prefix + "SERVER_MAX_PORT"] = (ServerBasePort + ServerPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "SERVER_MAX_PORT"] = PortRange.Maximum(ServerBasePort, ServerPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

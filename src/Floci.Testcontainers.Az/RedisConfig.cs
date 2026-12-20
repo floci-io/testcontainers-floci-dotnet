@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's REDIS service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Cache for Redis emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs each cache as a sibling container. It is not mocked by default, so it needs the Docker socket unless mocked.
+/// Apply via <see cref="FlociAzBuilder.WithRedis(RedisConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record RedisConfig : AzMockableServiceConfig
 {
@@ -14,7 +20,14 @@ public sealed record RedisConfig : AzMockableServiceConfig
     public RedisConfig() : base(mockedByDefault: false) { }
 
     /// <summary>Gets the default image setting.</summary>
-    public string DefaultImage { get; init; } = "valkey/valkey:8-alpine";
+    public string DefaultImage
+    {
+        get => _defaultImage;
+        init { _defaultImage = value; _defaultImageExplicit = true; }
+    }
+
+    private string _defaultImage = "valkey/valkey:8-alpine";
+    private bool _defaultImageExplicit;
 
     /// <summary>Gets the base port setting.</summary>
     public int BasePort { get; init; } = 6379;
@@ -29,6 +42,12 @@ public sealed record RedisConfig : AzMockableServiceConfig
     public bool TlsEnabled { get; init; } = false;
 
     /// <inheritdoc />
+    internal override IReadOnlyCollection<string> ExplicitEnvironmentKeys => new[]
+    {
+            _defaultImageExplicit ? EnvPrefix + "DEFAULT_IMAGE" : null,
+    }.Where(key => key is not null).Select(key => key!).ToArray();
+
+    /// <inheritdoc />
     protected override string ServiceKey => "REDIS";
 
     /// <inheritdoc />
@@ -39,6 +58,6 @@ public sealed record RedisConfig : AzMockableServiceConfig
         env[prefix + "BASE_PORT"] = BasePort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "MAX_MEMORY"] = MaxMemory;
         env[prefix + "TLS_ENABLED"] = TlsEnabled ? "true" : "false";
-        env[prefix + "MAX_PORT"] = (BasePort + PortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "MAX_PORT"] = PortRange.Maximum(BasePort, PortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

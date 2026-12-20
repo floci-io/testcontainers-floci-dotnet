@@ -7,6 +7,11 @@ using JetBrains.Annotations;
 namespace Floci.Testcontainers.Aws;
 
 /// <summary>Configuration for Floci's MWAA service.</summary>
+/// <remarks>
+/// The default allocation range contains ten ports, matching the Java Testcontainers module.
+/// Increase the corresponding count to test more concurrent resources; emulator server defaults
+/// can be wider. This module deliberately emits the selected inclusive maximum.
+/// </remarks>
 [PublicAPI]
 public sealed record MwaaConfig : FlociServiceConfig
 {
@@ -47,7 +52,7 @@ public sealed record MwaaConfig : FlociServiceConfig
     internal override bool RequiresDockerAccess => !Mock;
 
     /// <inheritdoc />
-    internal override IReadOnlyCollection<int> FixedHostPorts => Enumerable.Range(ProxyBasePort, ProxyPortsCount).ToArray();
+    internal override IReadOnlyCollection<int> FixedHostPorts => PortRange.Ports(ProxyBasePort, ProxyPortsCount);
 
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
@@ -67,6 +72,6 @@ public sealed record MwaaConfig : FlociServiceConfig
         }
         env[prefix + "DAG_SYNC_INTERVAL_SECONDS"] = DagSyncIntervalSeconds.ToString(CultureInfo.InvariantCulture);
         env[prefix + "INSTALL_REQUIREMENTS"] = InstallRequirements ? "true" : "false";
-        env[prefix + "PROXY_MAX_PORT"] = (ProxyBasePort + ProxyPortsCount - 1).ToString(CultureInfo.InvariantCulture);
+        env[prefix + "PROXY_MAX_PORT"] = PortRange.Maximum(ProxyBasePort, ProxyPortsCount).ToString(CultureInfo.InvariantCulture);
     }
 }

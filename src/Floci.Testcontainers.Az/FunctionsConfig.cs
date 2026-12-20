@@ -6,7 +6,13 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's FUNCTIONS service.</summary>
+/// <summary>
+/// Configuration for Floci's Azure Functions emulation.
+/// </summary>
+/// <remarks>
+/// Unless mocked, the service runs functions in sibling containers. It is not mocked by default, so it needs the Docker socket unless mocked.
+/// Apply via <see cref="FlociAzBuilder.WithFunctions(FunctionsConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record FunctionsConfig : AzMockableServiceConfig
 {
@@ -22,7 +28,7 @@ public sealed record FunctionsConfig : AzMockableServiceConfig
     /// <summary>Gets the container idle timeout seconds setting.</summary>
     public int ContainerIdleTimeoutSeconds { get; init; } = 300;
 
-    /// <summary>Gets the configured range size.</summary>
+    /// <summary>Gets the Docker host advertised to Functions containers; null uses the shared host setting.</summary>
     public string? DockerHostOverride { get; init; }
 
     /// <inheritdoc />

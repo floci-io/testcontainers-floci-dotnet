@@ -322,7 +322,7 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
             }
         }
 
-        foreach (var mapping in DockerResourceConfiguration.ServiceConfigs.ResourceMappings)
+        foreach (var mapping in EffectiveServiceResourceMappings)
         {
             builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
         }
@@ -334,6 +334,10 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
 
         return builder;
     }
+
+    /// <summary>Gets generated files after explicit caller path ownership is applied.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveServiceResourceMappings =>
+        DockerResourceConfiguration.ServiceConfigs.EffectiveResourceMappings(Environments, DockerResourceConfiguration.Environments);
 
     /// <summary>
     /// Gets the resource namespace set so far, or <see langword="null" /> when <see cref="Build" />

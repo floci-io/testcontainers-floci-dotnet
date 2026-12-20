@@ -507,6 +507,8 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
     /// <summary>
     /// Configures Floci's SES emulation.
     /// </summary>
+    /// <remarks>SES and SES v2 share one service switch. This method replaces SMTP settings;
+    /// the most recent SES or SES v2 configuration selects the shared Enabled value.</remarks>
     /// <param name="config">The SES configuration.</param>
     /// <returns>A configured instance of <see cref="FlociBuilder" />.</returns>
     public FlociBuilder WithSes(SesConfig config) => WithServiceConfig(config);
@@ -514,9 +516,14 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
     /// <summary>
     /// Configures Floci's SES v2 emulation.
     /// </summary>
+    /// <remarks>Changes only the shared SES Enabled switch when SMTP settings were configured
+    /// through WithSes; those settings remain available when the service is enabled again.</remarks>
     /// <param name="config">The SES v2 configuration.</param>
     /// <returns>A configured instance of <see cref="FlociBuilder" />.</returns>
-    public FlociBuilder WithSesV2(SesV2Config config) => WithServiceConfig(config);
+    public FlociBuilder WithSesV2(SesV2Config config) => WithServiceConfig(
+        DockerResourceConfiguration.ServiceConfigs.Get(config.EnvPrefix) is SesConfig existing
+            ? existing with { Enabled = config.Enabled }
+            : config);
 
     /// <summary>
     /// Configures Floci's SNS emulation.

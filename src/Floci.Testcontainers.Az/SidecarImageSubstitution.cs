@@ -10,12 +10,6 @@ internal sealed class SidecarImageSubstitution
 {
     private const string Prefix = "FLOCI_AZ_SERVICES_";
     private const string CredentialsPrefix = "FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_";
-    private static readonly IReadOnlyDictionary<string, string> TypedDefaults = new FlociServiceConfig[]
-    {
-        new AcrConfig(), new AksConfig(), new EventHubConfig(), new MariaDbConfig(), new MySqlConfig(),
-        new PostgresConfig(), new RedisConfig(), new ServiceBusConfig(), new SqlConfig(), new VmConfig(),
-    }.SelectMany(config => config.BuildEnvironment()).ToDictionary(pair => pair.Key, pair => pair.Value);
-
     private readonly IReadOnlyDictionary<string, string>? _images;
     private readonly Func<string, SidecarRegistryCredentials?> _credentials;
 
@@ -40,10 +34,7 @@ internal sealed class SidecarImageSubstitution
             }
 
             IImage image;
-            if (env.TryGetValue(pair.Key, out var explicitImage)
-                && (explicitSettings.ContainsKey(pair.Key)
-                    || !TypedDefaults.TryGetValue(pair.Key, out var defaultImage)
-                    || explicitImage != defaultImage))
+            if (env.TryGetValue(pair.Key, out var explicitImage) && explicitSettings.ContainsKey(pair.Key))
             {
                 // Raw settings and nondefault typed images are authoritative, including mirrored images.
                 image = new DockerImage(explicitImage);

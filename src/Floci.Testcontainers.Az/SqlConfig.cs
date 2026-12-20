@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using JetBrains.Annotations;
 
@@ -58,7 +59,14 @@ public sealed record SqlConfig : AzServiceConfig
         ?? (string.Equals(AcceptEula, "Y", StringComparison.OrdinalIgnoreCase) ? SqlDataPlaneProvider.Managed : SqlDataPlaneProvider.None);
 
     /// <summary>Gets the managed SQL Server image.</summary>
-    public string Image { get; init; } = "mcr.microsoft.com/mssql/server:2025-latest";
+    public string Image
+    {
+        get => _image;
+        init { _image = value; _imageExplicit = true; }
+    }
+
+    private string _image = "mcr.microsoft.com/mssql/server:2025-latest";
+    private bool _imageExplicit;
 
     /// <summary>Gets the SQL Server administrator password for local testing.</summary>
     public string SaPassword { get; init; } = "FlociAz_Strong123!";
@@ -68,6 +76,12 @@ public sealed record SqlConfig : AzServiceConfig
 
     /// <summary>Gets the requested server host port, or zero to allocate one.</summary>
     public int DefaultPort { get; init; }
+
+    /// <inheritdoc />
+    internal override IReadOnlyCollection<string> ExplicitEnvironmentKeys => new[]
+    {
+            _imageExplicit ? EnvPrefix + "IMAGE" : null,
+    }.Where(key => key is not null).Select(key => key!).ToArray();
 
     /// <inheritdoc />
     protected override string ServiceKey => "SQL";

@@ -7,7 +7,14 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Gcp;
 
-/// <summary>Configuration for Floci's COMPUTE service.</summary>
+/// <summary>
+/// Configuration for Floci's Compute Engine emulation.
+/// </summary>
+/// <remarks>
+/// Compute is mocked by default. Set <see cref="GcpMockableServiceConfig.Mock" /> to false to launch
+/// real VM containers; the builder then mounts the Docker socket automatically.
+/// Apply via <see cref="FlociGcpBuilder.WithCompute(ComputeConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record ComputeConfig : GcpMockableServiceConfig
 {
@@ -54,9 +61,14 @@ public sealed record ComputeConfig : GcpMockableServiceConfig
     public TimeSpan MetadataServerDefaultWaitTimeout { get; init; } = TimeSpan.FromSeconds(300);
 
     /// <summary>Gets inline image catalog JSON to copy into the emulator before startup.</summary>
+    /// <remarks>An explicit WithEnvironment destination belongs to the caller and suppresses this generated copy,
+    /// including when the explicit path equals the generated one. Map or copy that file explicitly.</remarks>
     public string? ImageCatalog { get; init; }
 
     internal string? ResolvedImageCatalogPath => ImageCatalogPath ?? (ImageCatalog is not null ? "/tmp/floci-gcp-compute-image-catalog.json" : null);
+
+    /// <inheritdoc />
+    internal override string ResourceEnvironmentKey => "FLOCI_GCP_SERVICES_COMPUTE_IMAGE_CATALOG_PATH";
 
     /// <inheritdoc />
     internal override IReadOnlyDictionary<string, byte[]> ResourceMappings => ImageCatalog is null

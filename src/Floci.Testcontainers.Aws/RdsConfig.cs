@@ -63,7 +63,7 @@ public sealed record RdsConfig : FlociServiceConfig
     /// <summary>
     /// Gets the highest port in the RDS proxy port range.
     /// </summary>
-    public int ProxyMaxPort => ProxyBasePort + ProxyPortsCount - 1;
+    public int ProxyMaxPort => PortRange.Maximum(ProxyBasePort, ProxyPortsCount);
 
     /// <inheritdoc />
     protected override string ServiceKey => "RDS";
@@ -73,7 +73,7 @@ public sealed record RdsConfig : FlociServiceConfig
 
     /// <inheritdoc />
     internal override IReadOnlyCollection<int> FixedHostPorts =>
-        Enumerable.Range(ProxyBasePort, ProxyPortsCount).ToArray();
+        PortRange.Ports(ProxyBasePort, ProxyPortsCount);
 
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)

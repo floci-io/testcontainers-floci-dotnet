@@ -7,7 +7,12 @@ using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
 
-/// <summary>Configuration for Floci's ENTRA service.</summary>
+/// <summary>
+/// Configuration for Floci's Microsoft Entra ID emulation.
+/// </summary>
+/// <remarks>
+/// Apply via <see cref="FlociAzBuilder.WithEntra(EntraConfig)" />.
+/// </remarks>
 [PublicAPI]
 public sealed record EntraConfig : AzServiceConfig
 {
@@ -36,9 +41,14 @@ public sealed record EntraConfig : AzServiceConfig
     public string? SeedFile { get; init; }
 
     /// <summary>Gets inline JSON to copy into the emulator before startup.</summary>
+    /// <remarks>An explicit WithEnvironment destination belongs to the caller and suppresses this generated copy,
+    /// including when the explicit path equals the generated one. Map or copy that file explicitly.</remarks>
     public string? Seed { get; init; }
 
     internal string? ResolvedFile => SeedFile ?? (Seed is not null ? "/tmp/floci-az-entra-seed.json" : null);
+
+    /// <inheritdoc />
+    internal override string ResourceEnvironmentKey => "FLOCI_AZ_SERVICES_ENTRA_SEED_FILE";
 
     /// <inheritdoc />
     internal override IReadOnlyDictionary<string, byte[]> ResourceMappings => Seed is null
