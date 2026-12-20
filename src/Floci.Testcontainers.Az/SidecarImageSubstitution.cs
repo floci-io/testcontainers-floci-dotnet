@@ -19,9 +19,10 @@ internal sealed class SidecarImageSubstitution
         _credentials = credentials ?? DockerSidecarCredentials.Resolve;
     }
 
-    internal IReadOnlyDictionary<string, string> Environment(IImage emulator, IReadOnlyDictionary<string, string> env)
+    internal IReadOnlyDictionary<string, string> Environment(IImage emulator, IReadOnlyDictionary<string, string> env, IReadOnlyDictionary<string, string>? explicitEnvironment = null)
     {
         var images = _images ?? Catalog(emulator);
+        var explicitSettings = explicitEnvironment ?? env;
         var result = new Dictionary<string, string>();
         var registries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in images)
@@ -33,13 +34,15 @@ internal sealed class SidecarImageSubstitution
             }
 
             IImage image;
-            if (env.TryGetValue(pair.Key, out var explicitImage))
+            if (env.TryGetValue(pair.Key, out var explicitImage) && explicitSettings.ContainsKey(pair.Key))
             {
-                // An explicit setting is authoritative, including an already mirrored image.
+                // Raw settings and nondefault typed images are authoritative, including mirrored images.
                 image = new DockerImage(explicitImage);
             }
             else
             {
+                // Typed defaults are generated values. Keep the catalog tied to the emulator version,
+                // especially Artemis, whose patched jars must match legacy images.
                 image = Substitute(new DockerImage(pair.Value));
                 result[pair.Key] = image.FullName;
             }

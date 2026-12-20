@@ -32,7 +32,8 @@ public sealed class CosmosConfigTest
         Assert.Equal("false", env["FLOCI_AZ_SERVICES_COSMOS_ENGINES_POSTGRESQL_ENABLED"]);
         Assert.Equal("false", env["FLOCI_AZ_SERVICES_COSMOS_ENGINES_CASSANDRA_ENABLED"]);
         Assert.Equal("false", env["FLOCI_AZ_SERVICES_COSMOS_ENGINES_GREMLIN_ENABLED"]);
-        Assert.Equal(7, env.Count);
+        Assert.Equal("nosql", env["FLOCI_AZ_SERVICES_COSMOS_ENGINES_DEFAULT_API"]);
+        Assert.Equal(10, env.Count);
     }
 
     [Fact]

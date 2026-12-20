@@ -18,7 +18,7 @@ namespace Floci.Testcontainers.Aws;
 public sealed record SesV2Config : FlociServiceConfig
 {
     /// <inheritdoc />
-    protected override string ServiceKey => "SES_V2";
+    protected override string ServiceKey => "SES";
 
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)

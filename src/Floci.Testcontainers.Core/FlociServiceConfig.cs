@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Core;
@@ -66,6 +67,18 @@ public abstract record FlociServiceConfig
     /// <c>endpoint=localhost:&lt;port&gt;</c> literally. Only applied when the service is enabled.
     /// </summary>
     internal virtual IReadOnlyCollection<int> FixedHostPorts => Array.Empty<int>();
+
+    /// <summary>Gets additional emulator listener ports from the effective final environment.</summary>
+    internal virtual IReadOnlyCollection<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) => Array.Empty<int>();
+
+    /// <summary>Gets UTF-8 or binary files copied into the emulator before startup, by container path.</summary>
+    internal virtual IReadOnlyDictionary<string, byte[]> ResourceMappings => new Dictionary<string, byte[]>();
+
+    /// <summary>Gets the setting identifying a generated inline file destination.</summary>
+    internal virtual string? ResourceEnvironmentKey => null;
+
+    /// <summary>Gets typed environment settings explicitly assigned by the caller.</summary>
+    internal virtual IReadOnlyCollection<string> ExplicitEnvironmentKeys => Array.Empty<string>();
 
     /// <summary>
     /// Builds the environment variables that represent this configuration.

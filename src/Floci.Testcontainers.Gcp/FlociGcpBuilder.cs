@@ -322,6 +322,11 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
             }
         }
 
+        foreach (var mapping in EffectiveServiceResourceMappings)
+        {
+            builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
+        }
+
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
         {
             builder = builder.WithPortBinding(port, port);
@@ -329,6 +334,10 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
 
         return builder;
     }
+
+    /// <summary>Gets generated files after explicit caller path ownership is applied.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveServiceResourceMappings =>
+        DockerResourceConfiguration.ServiceConfigs.EffectiveResourceMappings(Environments, DockerResourceConfiguration.Environments);
 
     /// <summary>
     /// Gets the resource namespace set so far, or <see langword="null" /> when <see cref="Build" />
@@ -418,6 +427,11 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
     {
         return Merge(DockerResourceConfiguration, new FlociGcpConfiguration(FlociServiceConfigs.Empty.With(config)));
     }
+
+    /// <summary>Applies the CloudBilling service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociGcpBuilder WithCloudBilling(CloudBillingConfig config) => WithServiceConfig(config);
 
     /// <inheritdoc />
     protected override FlociGcpBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

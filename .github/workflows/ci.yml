@@ -22,7 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check pinned core configuration aliases
-        run: python3 scripts/check-config-contract.py --self-test
+        run: |
+          python3 scripts/check-config-contract.py --self-test
+          python3 scripts/check-service-parity.py --self-test
 
   # Whether the build and tests are needed: not for docs and repo furniture (Markdown, LICENSE,
   # .gitignore, and .github/ except its workflows and the pinned test images, which still run them).

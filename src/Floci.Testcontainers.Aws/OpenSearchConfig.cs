@@ -53,7 +53,7 @@ public sealed record OpenSearchConfig : FlociServiceConfig
     /// <summary>
     /// Gets the highest port in the OpenSearch proxy port range.
     /// </summary>
-    public int ProxyMaxPort => ProxyBasePort + ProxyPortsCount - 1;
+    public int ProxyMaxPort => PortRange.Maximum(ProxyBasePort, ProxyPortsCount);
 
     /// <inheritdoc />
     protected override string ServiceKey => "OPENSEARCH";

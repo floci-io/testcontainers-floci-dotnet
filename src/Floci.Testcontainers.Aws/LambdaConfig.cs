@@ -104,7 +104,7 @@ public sealed record LambdaConfig : FlociServiceConfig
     /// <summary>
     /// Gets the highest port in the Lambda Runtime API port range.
     /// </summary>
-    public int RuntimeApiMaxPort => RuntimeApiBasePort + RuntimeApiPortsCount - 1;
+    public int RuntimeApiMaxPort => PortRange.Maximum(RuntimeApiBasePort, RuntimeApiPortsCount);
 
     /// <inheritdoc />
     protected override string ServiceKey => "LAMBDA";
@@ -115,7 +115,7 @@ public sealed record LambdaConfig : FlociServiceConfig
     /// <inheritdoc />
     internal override IReadOnlyCollection<int> FixedHostPorts =>
         ExposeRuntimePorts
-            ? Enumerable.Range(RuntimeApiBasePort, RuntimeApiPortsCount).ToArray()
+            ? PortRange.Ports(RuntimeApiBasePort, RuntimeApiPortsCount)
             : System.Array.Empty<int>();
 
     /// <inheritdoc />

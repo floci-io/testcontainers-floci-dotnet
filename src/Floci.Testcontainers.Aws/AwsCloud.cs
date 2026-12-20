@@ -22,6 +22,17 @@ public static class AwsCloud
         LegacyPaths: new ControlPlanePaths("/_floci/health", "/_floci/init", "/_floci/state/reset", "/_floci/ca.pem"),
         SocketServices: new[]
         {
+            new SocketService("AMAZONMQ", Mockable: true),
+            new SocketService("DOCDB", Mockable: true),
+            new SocketService("DSQL", Mockable: true),
+            new SocketService("KINESIS_ANALYTICS", Mockable: true),
+            new SocketService("MEMORYDB", Mockable: true),
+            new SocketService("MWAA", Mockable: true),
+            new SocketService("TIMESTREAM_INFLUXDB", Mockable: true),
+            new SocketService("CODEARTIFACT"),
+            new SocketService("REDSHIFT"),
+            new SocketService("SAGEMAKER"),
+            new SocketService("VERIFIEDPERMISSIONS") { Condition = setting => String.IsNullOrEmpty(setting("CEDAR_URL")) },
             new SocketService("BATCH", ModeSetting: "RUNNER_MODE", InProcessMode: "immediate"),
             new SocketService("CODEBUILD"),
             new SocketService("EC2", Mockable: true),

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Docker.DotNet.Models;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
@@ -63,6 +64,8 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
     /// Opts into Testcontainers image substitution and Docker registry credentials for sidecar images.
     /// The built-in image catalog is bound to the verified emulator version; other versions must
     /// supply their own catalog. Explicit per-service image and registry environment settings win.
+    /// Typed image assignments also win, even when assigned the library default value. Untouched
+    /// typed defaults use the version-bound catalog before substitution.
     /// </summary>
     /// <param name="credentialResolver">Optional registry-host resolver; otherwise Docker config and credential helpers are used.</param>
     /// <param name="images">Optional map of FLOCI_AZ_SERVICES_*_IMAGE settings to this emulator version's default images.</param>
@@ -365,6 +368,11 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
             }
         }
 
+        foreach (var mapping in EffectiveServiceResourceMappings)
+        {
+            builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
+        }
+
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
         {
             builder = builder.WithPortBinding(port, port);
@@ -372,6 +380,24 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
 
         return builder;
     }
+
+    /// <summary>Gets raw settings and explicitly assigned typed image settings.</summary>
+    internal IReadOnlyDictionary<string, string> ExplicitSidecarEnvironment
+    {
+        get
+        {
+            var result = DockerResourceConfiguration.Environments.ToDictionary(pair => pair.Key, pair => pair.Value);
+            foreach (var key in DockerResourceConfiguration.ServiceConfigs.ExplicitEnvironmentKeys)
+            {
+                if (!result.ContainsKey(key) && Environments.TryGetValue(key, out var value)) { result[key] = value; }
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Gets generated files after explicit caller path ownership is applied.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveServiceResourceMappings =>
+        DockerResourceConfiguration.ServiceConfigs.EffectiveResourceMappings(Environments, DockerResourceConfiguration.Environments);
 
     /// <summary>
     /// Gets the resource namespace set so far, or <see langword="null" /> when <see cref="Build" />
@@ -434,7 +460,7 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
         var substitution = builder.DockerResourceConfiguration.SidecarSubstitution;
         if (substitution is not null)
         {
-            foreach (var setting in substitution.Environment(builder.DockerResourceConfiguration.Image, builder.Environments))
+            foreach (var setting in substitution.Environment(builder.DockerResourceConfiguration.Image, builder.Environments, ExplicitSidecarEnvironment))
             {
                 builder = builder.WithEnvironment(setting.Key, setting.Value);
             }
@@ -472,6 +498,26 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
     {
         return Merge(DockerResourceConfiguration, new FlociAzConfiguration(FlociServiceConfigs.Empty.With(config)));
     }
+
+    /// <summary>Applies the Authorization service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithAuthorization(AuthorizationConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Deployments service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithDeployments(DeploymentsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ManagementGroups service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithManagementGroups(ManagementGroupsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ResourceGraph service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithResourceGraph(ResourceGraphConfig config) => WithServiceConfig(config);
 
     /// <inheritdoc />
     protected override FlociAzBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

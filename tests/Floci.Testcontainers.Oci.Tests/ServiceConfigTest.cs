@@ -15,6 +15,9 @@ public sealed class ServiceConfigTest
     /// <summary>Config, service token, and whether the emulator has a mock switch for it.</summary>
     public static IEnumerable<object[]> Services() => new (FlociServiceConfig Config, string Token, bool Mockable)[]
     {
+        (new GovernanceRulesConfig(), "GOVERNANCERULES", false),
+        (new OciOrganizationsConfig(), "ORGANIZATIONS", false),
+        (new PsqlConfig(), "PSQL", true),
         (new IdentityConfig(), "IDENTITY", false),
         (new ObjectStorageConfig(), "OBJECTSTORAGE", false),
         (new OciFunctionsConfig(), "FUNCTIONS", true),

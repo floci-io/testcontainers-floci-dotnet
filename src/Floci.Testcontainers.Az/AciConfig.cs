@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
@@ -12,14 +16,23 @@ namespace Floci.Testcontainers.Az;
 [PublicAPI]
 public sealed record AciConfig : AzMockableServiceConfig
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AciConfig" /> class.
-    /// </summary>
-    public AciConfig()
-        : base(mockedByDefault: true)
-    {
-    }
+    /// <summary>Initializes the emulator defaults.</summary>
+    public AciConfig() : base(mockedByDefault: true) { }
+
+    /// <summary>Gets the base port setting.</summary>
+    public int BasePort { get; init; } = 7500;
+
+    /// <summary>Gets the number of ports in the inclusive range. Defaults to 10.</summary>
+    public int PortsCount { get; init; } = 10;
 
     /// <inheritdoc />
     protected override string ServiceKey => "ACI";
+
+    /// <inheritdoc />
+    protected override void AddSettings(IDictionary<string, string> env, string prefix)
+    {
+        base.AddSettings(env, prefix);
+        env[prefix + "BASE_PORT"] = BasePort.ToString(CultureInfo.InvariantCulture);
+        env[prefix + "MAX_PORT"] = PortRange.Maximum(BasePort, PortsCount).ToString(CultureInfo.InvariantCulture);
+    }
 }

@@ -15,6 +15,10 @@ public sealed class ServiceConfigTest
     /// <summary>Config, service token, and the emulator's mock default (null: no mock switch).</summary>
     public static IEnumerable<object?[]> Services() => new (FlociServiceConfig Config, string Token, bool? Mocked)[]
     {
+        (new ResourceGraphConfig(), "RESOURCE_GRAPH", null),
+        (new ManagementGroupsConfig(), "MANAGEMENT_GROUPS", null),
+        (new DeploymentsConfig(), "DEPLOYMENTS", null),
+        (new AuthorizationConfig(), "AUTHORIZATION", null),
         (new AciConfig(), "ACI", true),
         (new AcrConfig(), "ACR", false),
         (new AksConfig(), "AKS", false),

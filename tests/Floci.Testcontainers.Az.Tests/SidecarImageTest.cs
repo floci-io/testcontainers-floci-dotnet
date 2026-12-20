@@ -13,6 +13,52 @@ namespace Floci.Testcontainers.Az.Tests;
 
 public sealed class SidecarImageTest
 {
+    public static IEnumerable<object[]> TypedImages() => new object[][]
+    {
+        new object[] { new AcrConfig(), "DefaultImage", "ACR_DEFAULT_IMAGE" },
+        new object[] { new AksConfig(), "DefaultImage", "AKS_DEFAULT_IMAGE" },
+        new object[] { new EventHubConfig(), "ArtemisImage", "EVENT_HUB_ARTEMIS_IMAGE" },
+        new object[] { new EventHubConfig { KafkaEnabled = true }, "RedpandaImage", "EVENT_HUB_REDPANDA_IMAGE" },
+        new object[] { new MariaDbConfig(), "Image", "MARIA_DB_IMAGE" },
+        new object[] { new MySqlConfig(), "Image", "MYSQL_IMAGE" },
+        new object[] { new PostgresConfig(), "Image", "POSTGRES_IMAGE" },
+        new object[] { new RedisConfig(), "DefaultImage", "REDIS_DEFAULT_IMAGE" },
+        new object[] { new ServiceBusConfig { Mocked = false }, "ArtemisImage", "SERVICE_BUS_ARTEMIS_IMAGE" },
+        new object[] { new SqlConfig { DataPlaneProvider = SqlDataPlaneProvider.Managed }, "Image", "SQL_IMAGE" },
+        new object[] { new VmConfig { Mocked = false }, "DefaultImage", "VM_DEFAULT_IMAGE" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TypedImages))]
+    public void ExplicitTypedDefaultPinsSurviveSubstitutionAndRecordCopies(FlociServiceConfig config, string property, string suffix)
+    {
+        var key = "FLOCI_AZ_SERVICES_" + suffix;
+        var option = new SidecarImageSubstitution(new Dictionary<string, string> { [key] = "catalog.test/replacement:tag" }, _ => null);
+        var method = typeof(FlociAzBuilder).GetMethod("With" + config.GetType().Name.Replace("Config", ""), new[] { config.GetType() })!;
+        var generated = (FlociAzBuilder)method.Invoke(new FlociAzBuilder("floci/floci-az:0.15.0"), new object[] { config })!;
+        Assert.Equal("catalog.test/replacement:tag", option.Environment(new DockerImage("floci/floci-az:0.15.0"), generated.Environments, generated.ExplicitSidecarEnvironment)[key]);
+        config.GetType().GetProperty(property)!.SetValue(config, config.GetType().GetProperty(property)!.GetValue(config));
+        var cloned = config with { Enabled = true };
+        var pinned = (FlociAzBuilder)method.Invoke(new FlociAzBuilder("floci/floci-az:0.15.0"), new object[] { cloned })!;
+        Assert.DoesNotContain(key, option.Environment(new DockerImage("floci/floci-az:0.15.0"), pinned.Environments, pinned.ExplicitSidecarEnvironment).Keys);
+    }
+
+    [Fact]
+    public void TypedDefaultsUseTheVersionCatalogButCustomTypedAndRawImagesStayAuthoritative()
+    {
+        const string key = "FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE";
+        var option = new SidecarImageSubstitution(new Dictionary<string, string> { [key] = "apache/activemq-artemis:2.44.0" }, _ => null);
+        var env = new FlociAzBuilder("floci/floci-az:0.15.0")
+            .WithServiceBus(new ServiceBusConfig { Mocked = false }).Environments;
+        var noRawSettings = new Dictionary<string, string>();
+        Assert.Equal("apache/activemq-artemis:2.44.0", option.Environment(new DockerImage("floci/floci-az:0.15.0"), env, noRawSettings)[key]);
+        var custom = new FlociAzBuilder("floci/floci-az:0.15.0")
+            .WithServiceBus(new ServiceBusConfig { Mocked = false, ArtemisImage = "private.test/artemis:custom" });
+        Assert.DoesNotContain(key, option.Environment(new DockerImage("floci/floci-az:0.15.0"), custom.Environments, custom.ExplicitSidecarEnvironment).Keys);
+        Assert.DoesNotContain(key, option.Environment(new DockerImage("floci/floci-az:0.15.0"), env,
+            new Dictionary<string, string> { [key] = new ServiceBusConfig().ArtemisImage }).Keys);
+    }
+
     [Fact]
     public void AppliesSubstitutionBeforePrefixAndResolvesEachRegistryOnce()
     {

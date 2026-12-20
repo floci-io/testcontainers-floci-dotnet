@@ -15,12 +15,13 @@ public sealed class ServiceConfigTest
     /// <summary>Config, service token, and whether the emulator has a mock switch for it.</summary>
     public static IEnumerable<object[]> Services() => new (FlociServiceConfig Config, string Token, bool Mockable)[]
     {
+        (new CloudBillingConfig(), "CLOUDBILLING", false),
         (new BigQueryConfig(), "BIGQUERY", true),
         (new CloudFunctionsConfig(), "CLOUDFUNCTIONS", false),
         (new CloudRunConfig(), "CLOUDRUN", true),
         (new CloudSqlConfig(), "CLOUDSQL", true),
         (new CloudTasksConfig(), "CLOUDTASKS", false),
-        (new ComputeConfig(), "COMPUTE", false),
+        (new ComputeConfig(), "COMPUTE", true),
         (new DatastoreConfig(), "DATASTORE", false),
         (new EventarcConfig(), "EVENTARC", false),
         (new FirebaseAuthConfig(), "FIREBASEAUTH", false),
@@ -53,13 +54,13 @@ public sealed class ServiceConfigTest
 
         if (mockable)
         {
-            Assert.False(Assert.IsAssignableFrom<GcpMockableServiceConfig>(config).Mock);
-            Assert.Equal("false", env[$"FLOCI_GCP_SERVICES_{token}_MOCK"]);
-            Assert.True(config.RequiresDockerAccess);
+            Assert.Equal(config is ComputeConfig, Assert.IsAssignableFrom<GcpMockableServiceConfig>(config).Mock);
+            Assert.Equal(config is ComputeConfig ? "true" : "false", env[$"FLOCI_GCP_SERVICES_{token}_MOCK"]);
+            Assert.Equal(config is not ComputeConfig, config.RequiresDockerAccess);
         }
         else
         {
-            Assert.Equal(new[] { $"FLOCI_GCP_SERVICES_{token}_ENABLED" }, env.Keys);
+            Assert.Contains($"FLOCI_GCP_SERVICES_{token}_ENABLED", env.Keys);
             Assert.False(config.RequiresDockerAccess);
         }
     }
