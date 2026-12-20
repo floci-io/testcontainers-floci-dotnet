@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Threading.Tasks;
@@ -14,7 +15,7 @@ public sealed class LambdaServiceTest : IAsyncLifetime
     private const string FunctionName = "test-function";
 
     private readonly FlociContainer _floci = new FlociBuilder(TestImages.Floci)
-        .WithLambda(new LambdaConfig())
+        .WithLambda(new LambdaConfig { MemoryMb = 256, TimeoutSeconds = 17, EcrBaseUri = "unused.invalid", RuntimeImages = new Dictionary<string, string> { ["python3.12"] = "public.ecr.aws/lambda/python:3.12" }, InitTimeoutSeconds = 60 })
         .Build();
 
     public Task InitializeAsync() => _floci.StartAsync();
@@ -61,6 +62,10 @@ public sealed class LambdaServiceTest : IAsyncLifetime
             Role = "arn:aws:iam::000000000000:role/lambda-role",
             Code = new FunctionCode { ZipFile = BuildPythonHandlerZip() },
         });
+
+        var configuration = await lambda.GetFunctionConfigurationAsync(new GetFunctionConfigurationRequest { FunctionName = FunctionName });
+        Assert.Equal(256, configuration.MemorySize);
+        Assert.Equal(17, configuration.Timeout);
 
         var response = await lambda.InvokeAsync(new InvokeRequest
         {

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Globalization;
 using System.Linq;
 using JetBrains.Annotations;
@@ -106,6 +108,70 @@ public sealed record LambdaConfig : FlociServiceConfig
     /// </summary>
     public int RuntimeApiMaxPort => PortRange.Maximum(RuntimeApiBasePort, RuntimeApiPortsCount);
 
+    /// <summary>Gets durable sweep enabled; null preserves the emulator default.</summary>
+    public bool? DurableSweepEnabled { get; init; }
+
+    /// <summary>Gets durable sweep interval seconds; null preserves the emulator default.</summary>
+    public long? DurableSweepIntervalSeconds { get; init; }
+
+    /// <summary>Gets extra hosts; null preserves the emulator default.</summary>
+    public IReadOnlyList<string>? ExtraHosts { get; init; }
+
+    /// <summary>Gets ecr base uri; null preserves the emulator default.</summary>
+    public string? EcrBaseUri { get; init; }
+
+    /// <summary>Gets container name prefix; null preserves the emulator default.</summary>
+    public string? ContainerNamePrefix { get; init; }
+
+    /// <summary>Gets code volume populate concurrency; null preserves the emulator default.</summary>
+    public int? CodeVolumePopulateConcurrency { get; init; }
+
+    /// <summary>Gets zip max entries; null preserves the emulator default.</summary>
+    public int? ZipMaxEntries { get; init; }
+
+    /// <summary>Gets async retry delay seconds; null preserves the emulator default.</summary>
+    public int? AsyncRetryDelaySeconds { get; init; }
+
+    /// <summary>Gets honour architectures; null preserves the emulator default.</summary>
+    public bool? HonourArchitectures { get; init; }
+
+    /// <summary>Gets warm pool max per function; null preserves the emulator default.</summary>
+    public int? WarmPoolMaxPerFunction { get; init; }
+
+    /// <summary>Gets warm pool max total; null preserves the emulator default.</summary>
+    public int? WarmPoolMaxTotal { get; init; }
+
+    /// <summary>Gets docker flags; null preserves the emulator default.</summary>
+    public string? DockerFlags { get; init; }
+
+    /// <summary>Gets accept external layer arns; null preserves the emulator default.</summary>
+    public bool? AcceptExternalLayerArns { get; init; }
+
+    /// <summary>Gets reconcile containers on startup; null preserves the emulator default.</summary>
+    public bool? ReconcileContainersOnStartup { get; init; }
+
+    /// <summary>Gets init timeout seconds; null preserves the emulator default.</summary>
+    public int? InitTimeoutSeconds { get; init; }
+
+    /// <summary>Gets container drain timeout seconds; null preserves the emulator default.</summary>
+    public int? ContainerDrainTimeoutSeconds { get; init; }
+
+    /// <summary>Gets whether S3 events invoke Lambda synchronously when requested; defaults to true.</summary>
+    public bool ReactiveS3SyncEnabled { get; init; } = true;
+    /// <summary>Gets whether reactive S3 synchronization is asynchronous; defaults to false.</summary>
+    public bool ReactiveS3SyncAsync { get; init; }
+    /// <summary>Gets full runtime image overrides keyed by runtime or runtime.os.arch.</summary>
+    public IReadOnlyDictionary<string, string>? RuntimeImages { get; init; }
+
+    internal override IReadOnlyCollection<int> EffectiveFixedHostPorts(IReadOnlyDictionary<string, string> environment)
+    {
+        if (!ExposeRuntimePorts) { return Array.Empty<int>(); }
+        var first = ReadPort(environment, "RUNTIME_API_BASE_PORT", Enabled ? RuntimeApiBasePort : 12000);
+        var last = environment.ContainsKey(EnvPrefix + "RUNTIME_API_MAX_PORT")
+            ? ReadPort(environment, "RUNTIME_API_MAX_PORT", 1) : Enabled ? PortRange.Maximum(first, RuntimeApiPortsCount) : 12499;
+        return PortRange.Ports(first, last - first + 1);
+    }
+
     /// <inheritdoc />
     protected override string ServiceKey => "LAMBDA";
 
@@ -121,6 +187,33 @@ public sealed record LambdaConfig : FlociServiceConfig
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
+        if (DurableSweepEnabled is not null) { env[prefix + "DURABLE_SWEEP_ENABLED"] = (DurableSweepEnabled.Value ? "true" : "false"); }
+        if (DurableSweepIntervalSeconds is not null) { env[prefix + "DURABLE_SWEEP_INTERVAL_SECONDS"] = DurableSweepIntervalSeconds.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ExtraHosts is not null) { env[prefix + "EXTRA_HOSTS"] = string.Join(",", ExtraHosts); }
+        if (EcrBaseUri is not null) { env[prefix + "ECR_BASE_URI"] = EcrBaseUri; }
+        if (ContainerNamePrefix is not null) { env[prefix + "CONTAINER_NAME_PREFIX"] = ContainerNamePrefix; }
+        if (CodeVolumePopulateConcurrency is not null) { env[prefix + "CODE_VOLUME_POPULATE_CONCURRENCY"] = CodeVolumePopulateConcurrency.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ZipMaxEntries is not null) { env[prefix + "ZIP_MAX_ENTRIES"] = ZipMaxEntries.Value.ToString(CultureInfo.InvariantCulture); }
+        if (AsyncRetryDelaySeconds is not null) { env[prefix + "ASYNC_RETRY_DELAY_SECONDS"] = AsyncRetryDelaySeconds.Value.ToString(CultureInfo.InvariantCulture); }
+        if (HonourArchitectures is not null) { env[prefix + "HONOUR_ARCHITECTURES"] = (HonourArchitectures.Value ? "true" : "false"); }
+        if (WarmPoolMaxPerFunction is not null) { env[prefix + "WARM_POOL_MAX_PER_FUNCTION"] = WarmPoolMaxPerFunction.Value.ToString(CultureInfo.InvariantCulture); }
+        if (WarmPoolMaxTotal is not null) { env[prefix + "WARM_POOL_MAX_TOTAL"] = WarmPoolMaxTotal.Value.ToString(CultureInfo.InvariantCulture); }
+        if (DockerFlags is not null) { env[prefix + "DOCKER_FLAGS"] = DockerFlags; }
+        if (AcceptExternalLayerArns is not null) { env[prefix + "ACCEPT_EXTERNAL_LAYER_ARNS"] = (AcceptExternalLayerArns.Value ? "true" : "false"); }
+        if (ReconcileContainersOnStartup is not null) { env[prefix + "RECONCILE_CONTAINERS_ON_STARTUP"] = (ReconcileContainersOnStartup.Value ? "true" : "false"); }
+        if (InitTimeoutSeconds is not null) { env[prefix + "INIT_TIMEOUT_SECONDS"] = InitTimeoutSeconds.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ContainerDrainTimeoutSeconds is not null) { env[prefix + "CONTAINER_DRAIN_TIMEOUT_SECONDS"] = ContainerDrainTimeoutSeconds.Value.ToString(CultureInfo.InvariantCulture); }
+        env[prefix + "REACTIVE_S3_SYNC_ENABLED"] = ReactiveS3SyncEnabled ? "true" : "false";
+        env[prefix + "REACTIVE_S3_SYNC_ASYNC"] = ReactiveS3SyncAsync ? "true" : "false";
+        if (RuntimeImages is not null)
+        {
+            foreach (var image in RuntimeImages)
+            {
+                if (string.IsNullOrWhiteSpace(image.Key)) { throw new ArgumentException("Runtime image identifiers must not be empty.", nameof(RuntimeImages)); }
+                var runtime = Regex.Replace(image.Key.ToUpperInvariant(), "[^A-Z0-9]", "_");
+                env[prefix + "RUNTIME_IMAGES__" + runtime + "__"] = image.Value;
+            }
+        }
         env[prefix + "EPHEMERAL"] = Ephemeral ? "true" : "false";
         env[prefix + "DEFAULT_MEMORY_MB"] = MemoryMb.ToString(CultureInfo.InvariantCulture);
         env[prefix + "DEFAULT_TIMEOUT_SECONDS"] = TimeoutSeconds.ToString(CultureInfo.InvariantCulture);

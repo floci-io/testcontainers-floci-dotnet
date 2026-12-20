@@ -36,7 +36,7 @@ public sealed class CoreTest
         new MskConfig(), new MskConfig { Mock = true },
         new NeptuneConfig(),
         new OpenSearchConfig(), new OpenSearchConfig { Mock = true },
-        new RdsConfig(),
+        new RdsConfig(), new RdsConfig { Mock = true },
         new SqsConfig(),
     }.Select(config => new object[] { config });
 

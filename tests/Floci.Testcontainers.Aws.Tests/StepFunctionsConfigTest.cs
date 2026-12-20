@@ -19,8 +19,8 @@ public sealed class StepFunctionsConfigTest
         var env = new StepFunctionsConfig().BuildEnvironment();
 
         Assert.Equal("true", env["FLOCI_SERVICES_STEPFUNCTIONS_ENABLED"]);
-        var key = Assert.Single(env.Keys);
-        Assert.Equal("FLOCI_SERVICES_STEPFUNCTIONS_ENABLED", key);
+        Assert.Equal("true", env["FLOCI_SERVICES_STEPFUNCTIONS_ALLOW_PLAINTEXT_HTTP"]);
+        Assert.Equal("30", env["FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS"]);
     }
 
     [Fact]

@@ -46,6 +46,6 @@ public static class AwsCloud
             new SocketService("MSK", Mockable: true),
             new SocketService("NEPTUNE"),
             new SocketService("OPENSEARCH", Mockable: true),
-            new SocketService("RDS"),
+            new SocketService("RDS", Mockable: true),
         });
 }

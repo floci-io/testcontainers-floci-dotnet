@@ -17,7 +17,9 @@ public sealed class RdsServiceTest : IAsyncLifetime
     // Base port 7010 avoids the default 7000, which collides with macOS Control Center
     // (AirPlay Receiver) — that listens on *:7000 and would intercept host connections.
     private readonly FlociContainer _floci = new FlociBuilder(TestImages.Floci)
-        .WithRds(new RdsConfig { ProxyBasePort = 7010 })
+        .WithRds(new RdsConfig { ProxyBasePort = 7010, ProxyMaxConnections = 17, ProxyBackendConnectTimeoutMillis = 5000 })
+        .WithEnvironment("FLOCI_SERVICES_RDS_PROXY_BASE_PORT", "17110")
+        .WithEnvironment("FLOCI_SERVICES_RDS_PROXY_MAX_PORT", "17111")
         .Build();
 
     public Task InitializeAsync() => _floci.StartAsync();
@@ -73,6 +75,8 @@ public sealed class RdsServiceTest : IAsyncLifetime
         });
 
         var endpoint = await WaitForEndpointAsync(rds, InstanceId);
+        Assert.NotNull(endpoint.Port);
+        Assert.InRange(endpoint.Port.Value, 17110, 17111);
 
         // Floci returns the proxy as "localhost"; the proxy port is published on the host
         // loopback. Use 127.0.0.1 explicitly to avoid Npgsql resolving localhost to IPv6 (::1),

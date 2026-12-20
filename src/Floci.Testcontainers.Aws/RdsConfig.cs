@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -65,19 +66,64 @@ public sealed record RdsConfig : FlociServiceConfig
     /// </summary>
     public int ProxyMaxPort => PortRange.Maximum(ProxyBasePort, ProxyPortsCount);
 
+    /// <summary>Gets mock; defaults to <c>false</c>.</summary>
+    public bool Mock { get; init; } = false;
+
+    /// <summary>Gets default sql server image; null preserves the emulator default.</summary>
+    public string? DefaultSqlServerImage { get; init; }
+
+    /// <summary>Gets iam token endpoint binding; null preserves the emulator default.</summary>
+    public bool? IamTokenEndpointBinding { get; init; }
+
+    /// <summary>Gets proxy handshake timeout millis; null preserves the emulator default.</summary>
+    public int? ProxyHandshakeTimeoutMillis { get; init; }
+
+    /// <summary>Gets proxy backend connect timeout millis; null preserves the emulator default.</summary>
+    public int? ProxyBackendConnectTimeoutMillis { get; init; }
+
+    /// <summary>Gets proxy max connections; null preserves the emulator default.</summary>
+    public int? ProxyMaxConnections { get; init; }
+
+    /// <summary>Gets aurora auto pause enabled; null preserves the emulator default.</summary>
+    public bool? AuroraAutoPauseEnabled { get; init; }
+
+    /// <summary>Gets aurora resume delay millis; null preserves the emulator default.</summary>
+    public int? AuroraResumeDelayMillis { get; init; }
+
+    /// <summary>Gets export staging bucket; null preserves the emulator default.</summary>
+    public string? ExportStagingBucket { get; init; }
+
     /// <inheritdoc />
     protected override string ServiceKey => "RDS";
 
     /// <inheritdoc />
-    internal override bool RequiresDockerAccess => true;
+    internal override bool RequiresDockerAccess => !Mock;
 
     /// <inheritdoc />
     internal override IReadOnlyCollection<int> FixedHostPorts =>
         PortRange.Ports(ProxyBasePort, ProxyPortsCount);
 
+    internal override IReadOnlyCollection<int> EffectiveFixedHostPorts(IReadOnlyDictionary<string, string> environment)
+    {
+        if (Flag(environment, "MOCK", Enabled && Mock)) { return Array.Empty<int>(); }
+        var first = ReadPort(environment, "PROXY_BASE_PORT", Enabled ? ProxyBasePort : 7001);
+        var last = environment.ContainsKey(EnvPrefix + "PROXY_MAX_PORT")
+            ? ReadPort(environment, "PROXY_MAX_PORT", 1) : Enabled ? PortRange.Maximum(first, ProxyPortsCount) : 7099;
+        return PortRange.Ports(first, last - first + 1);
+    }
+
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
+        env[prefix + "MOCK"] = (Mock ? "true" : "false");
+        if (DefaultSqlServerImage is not null) { env[prefix + "DEFAULT_SQL_SERVER_IMAGE"] = DefaultSqlServerImage; }
+        if (IamTokenEndpointBinding is not null) { env[prefix + "IAM_TOKEN_ENDPOINT_BINDING"] = (IamTokenEndpointBinding.Value ? "true" : "false"); }
+        if (ProxyHandshakeTimeoutMillis is not null) { env[prefix + "PROXY_HANDSHAKE_TIMEOUT_MILLIS"] = ProxyHandshakeTimeoutMillis.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ProxyBackendConnectTimeoutMillis is not null) { env[prefix + "PROXY_BACKEND_CONNECT_TIMEOUT_MILLIS"] = ProxyBackendConnectTimeoutMillis.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ProxyMaxConnections is not null) { env[prefix + "PROXY_MAX_CONNECTIONS"] = ProxyMaxConnections.Value.ToString(CultureInfo.InvariantCulture); }
+        if (AuroraAutoPauseEnabled is not null) { env[prefix + "AURORA_AUTO_PAUSE_ENABLED"] = (AuroraAutoPauseEnabled.Value ? "true" : "false"); }
+        if (AuroraResumeDelayMillis is not null) { env[prefix + "AURORA_RESUME_DELAY_MILLIS"] = AuroraResumeDelayMillis.Value.ToString(CultureInfo.InvariantCulture); }
+        if (ExportStagingBucket is not null) { env[prefix + "EXPORT_STAGING_BUCKET"] = ExportStagingBucket; }
         env[prefix + "PROXY_BASE_PORT"] = ProxyBasePort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "PROXY_MAX_PORT"] = ProxyMaxPort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "DEFAULT_POSTGRES_IMAGE"] = PostgresImage;

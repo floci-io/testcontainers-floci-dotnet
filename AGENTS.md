@@ -314,3 +314,23 @@ For Azure sidecar substitution, raw environment image values and explicitly assi
 the library default) are authoritative. Generated, untouched typed defaults use the version-bound catalog before substitution; in
 particular older emulator images require their matching patched Artemis image. Do not classify
 generated config defaults as explicit caller images when applying authenticated substitution.
+
+## Existing AWS behavioral compatibility
+
+New settings for the existing EC2, Lambda, ECS and RDS records are optional when emitting a new
+Java default would change the previous .NET client's inherited emulator behavior. In particular,
+EC2 leaves its application range and per-instance publication cap absent unless chosen explicitly;
+it does not reduce the released emulator's capacity to Java's bounded defaults or publish the whole
+emulator range. An explicitly configured application range opts into matching host-port bindings.
+Lambda keeps its existing 9200/count10 typed range, and RDS keeps its existing image pins and
+7000/count10 typed range. New runtime-image map entries use SmallRye's quoted-map environment keys.
+
+Port generation for EC2, Lambda and RDS reads the final environment, including raw enabled/mock
+and range overrides. Disabled typed configurations do not contribute ignored custom settings when
+raw environment enables the service again; listener fallbacks then follow the released emulator.
+Caller-supplied TCP port mappings are authoritative. Other service/cloud range-override hooks remain
+separate follow-up work; shared enabled gating alone does not prove their range behavior.
+
+EC2 image catalogs and Step Functions mock JSON are copied only from surviving configurations
+whose final environment still owns the generated destination. Explicit raw destination settings,
+including an identical destination, belong to the caller and suppress generated copies.
