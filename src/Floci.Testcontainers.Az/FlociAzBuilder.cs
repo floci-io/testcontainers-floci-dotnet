@@ -365,6 +365,11 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
             }
         }
 
+        foreach (var mapping in DockerResourceConfiguration.ServiceConfigs.ResourceMappings)
+        {
+            builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
+        }
+
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
         {
             builder = builder.WithPortBinding(port, port);
@@ -434,7 +439,7 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
         var substitution = builder.DockerResourceConfiguration.SidecarSubstitution;
         if (substitution is not null)
         {
-            foreach (var setting in substitution.Environment(builder.DockerResourceConfiguration.Image, builder.Environments))
+            foreach (var setting in substitution.Environment(builder.DockerResourceConfiguration.Image, builder.Environments, DockerResourceConfiguration.Environments))
             {
                 builder = builder.WithEnvironment(setting.Key, setting.Value);
             }
@@ -472,6 +477,26 @@ public sealed class FlociAzBuilder : ContainerBuilder<FlociAzBuilder, FlociAzCon
     {
         return Merge(DockerResourceConfiguration, new FlociAzConfiguration(FlociServiceConfigs.Empty.With(config)));
     }
+
+    /// <summary>Applies the Authorization service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithAuthorization(AuthorizationConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Deployments service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithDeployments(DeploymentsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ManagementGroups service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithManagementGroups(ManagementGroupsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ResourceGraph service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociAzBuilder WithResourceGraph(ResourceGraphConfig config) => WithServiceConfig(config);
 
     /// <inheritdoc />
     protected override FlociAzBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

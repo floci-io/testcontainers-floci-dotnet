@@ -59,5 +59,6 @@ public static class OciCloud
         {
             new SocketService("FUNCTIONS", Mockable: true),
             new SocketService("OKE", Mockable: true),
+            new SocketService("PSQL", Mockable: true),
         });
 }

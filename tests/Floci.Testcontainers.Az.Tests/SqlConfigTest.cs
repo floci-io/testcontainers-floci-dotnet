@@ -25,7 +25,10 @@ public sealed class SqlConfigTest
         Assert.Equal("true", env["FLOCI_AZ_SERVICES_SQL_ENABLED"]);
         Assert.Equal("N", env["FLOCI_AZ_SERVICES_SQL_ACCEPT_EULA"]);
         Assert.DoesNotContain("FLOCI_AZ_SERVICES_SQL_DATA_PLANE_PROVIDER", env.Keys);
-        Assert.Equal(2, env.Count);
+        Assert.Equal("mcr.microsoft.com/mssql/server:2025-latest", env["FLOCI_AZ_SERVICES_SQL_IMAGE"]);
+        Assert.Equal("60", env["FLOCI_AZ_SERVICES_SQL_STARTUP_TIMEOUT_SECONDS"]);
+        Assert.Equal("0", env["FLOCI_AZ_SERVICES_SQL_DEFAULT_PORT"]);
+        Assert.Equal(6, env.Count);
     }
 
     [Theory]

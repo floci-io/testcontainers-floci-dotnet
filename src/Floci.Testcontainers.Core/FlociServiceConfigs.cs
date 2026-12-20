@@ -100,6 +100,14 @@ public sealed class FlociServiceConfigs
     public IReadOnlyCollection<int> FixedHostPorts =>
         Ordered().Where(config => config.Enabled).SelectMany(config => config.FixedHostPorts).Distinct().ToArray();
 
+    /// <summary>Gets file copies for the surviving enabled configurations.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> ResourceMappings =>
+        Ordered().Where(config => config.Enabled).SelectMany(config => config.ResourceMappings);
+
+    /// <summary>Gets additional emulator listener ports using explicit overrides.</summary>
+    internal IEnumerable<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) =>
+        Ordered().Where(config => config.Enabled).SelectMany(config => config.RandomHostPorts(environment)).Distinct();
+
     private IEnumerable<FlociServiceConfig> Ordered() =>
         _configs.OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => entry.Value);
 

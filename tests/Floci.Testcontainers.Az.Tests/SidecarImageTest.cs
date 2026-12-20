@@ -14,6 +14,22 @@ namespace Floci.Testcontainers.Az.Tests;
 public sealed class SidecarImageTest
 {
     [Fact]
+    public void TypedDefaultsUseTheVersionCatalogButCustomTypedAndRawImagesStayAuthoritative()
+    {
+        const string key = "FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE";
+        var option = new SidecarImageSubstitution(new Dictionary<string, string> { [key] = "apache/activemq-artemis:2.44.0" }, _ => null);
+        var env = new FlociAzBuilder("floci/floci-az:0.15.0")
+            .WithServiceBus(new ServiceBusConfig { Mocked = false }).Environments;
+        var noRawSettings = new Dictionary<string, string>();
+        Assert.Equal("apache/activemq-artemis:2.44.0", option.Environment(new DockerImage("floci/floci-az:0.15.0"), env, noRawSettings)[key]);
+        var custom = new FlociAzBuilder("floci/floci-az:0.15.0")
+            .WithServiceBus(new ServiceBusConfig { Mocked = false, ArtemisImage = "private.test/artemis:custom" }).Environments;
+        Assert.DoesNotContain(key, option.Environment(new DockerImage("floci/floci-az:0.15.0"), custom, noRawSettings).Keys);
+        Assert.DoesNotContain(key, option.Environment(new DockerImage("floci/floci-az:0.15.0"), env,
+            new Dictionary<string, string> { [key] = new ServiceBusConfig().ArtemisImage }).Keys);
+    }
+
+    [Fact]
     public void AppliesSubstitutionBeforePrefixAndResolvesEachRegistryOnce()
     {
         var previous = TestcontainersSettings.ImageNameSubstitution;

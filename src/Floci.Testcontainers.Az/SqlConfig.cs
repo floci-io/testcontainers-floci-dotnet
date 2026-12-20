@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
@@ -56,6 +57,18 @@ public sealed record SqlConfig : AzServiceConfig
         DataPlaneProvider
         ?? (string.Equals(AcceptEula, "Y", StringComparison.OrdinalIgnoreCase) ? SqlDataPlaneProvider.Managed : SqlDataPlaneProvider.None);
 
+    /// <summary>Gets the managed SQL Server image.</summary>
+    public string Image { get; init; } = "mcr.microsoft.com/mssql/server:2025-latest";
+
+    /// <summary>Gets the SQL Server administrator password for local testing.</summary>
+    public string SaPassword { get; init; } = "FlociAz_Strong123!";
+
+    /// <summary>Gets the managed server startup timeout in seconds.</summary>
+    public int StartupTimeoutSeconds { get; init; } = 60;
+
+    /// <summary>Gets the requested server host port, or zero to allocate one.</summary>
+    public int DefaultPort { get; init; }
+
     /// <inheritdoc />
     protected override string ServiceKey => "SQL";
 
@@ -66,6 +79,10 @@ public sealed record SqlConfig : AzServiceConfig
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
         env[prefix + "ACCEPT_EULA"] = AcceptEula;
+        env[prefix + "IMAGE"] = Image;
+        env[prefix + "SA_PASSWORD"] = SaPassword;
+        env[prefix + "STARTUP_TIMEOUT_SECONDS"] = StartupTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
+        env[prefix + "DEFAULT_PORT"] = DefaultPort.ToString(CultureInfo.InvariantCulture);
 
         if (DataPlaneProvider is { } provider)
         {

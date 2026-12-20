@@ -15,6 +15,7 @@ public sealed class OciCloudTest
     {
         new OciFunctionsConfig(), new OciFunctionsConfig { Mock = true }, new OciFunctionsConfig { Enabled = false },
         new OkeConfig(), new OkeConfig { Mock = true }, new OkeConfig { Enabled = false }, new OkeConfig { Mock = true, Enabled = false },
+        new PsqlConfig(), new PsqlConfig { Mock = true }, new PsqlConfig { Enabled = false },
         new ObjectStorageConfig(), new OciQueueConfig(),
     }.Select(config => new object[] { config });
 
@@ -105,14 +106,16 @@ public sealed class OciCloudTest
         var real = new FlociOciBuilder(Image).WithOke(new OkeConfig());
         Assert.Equal("false", real.Environments["FLOCI_OCI_SERVICES_OKE_MOCK"]);
 
-        var disabled = real.WithOke(new OkeConfig { Enabled = false });
+        var disabled = real.WithOke(new OkeConfig { Enabled = false })
+        .WithPsql(new PsqlConfig { Enabled = false });
         Assert.Equal(
             new[] { "FLOCI_OCI_SERVICES_OKE_ENABLED" },
             disabled.Environments.Keys.Where(key => key.StartsWith("FLOCI_OCI_SERVICES_OKE_", StringComparison.Ordinal)));
         Assert.Equal("0", disabled.WithServiceSettings().Environments["FLOCI_OCI_TLS_HTTPS_PORT"]);
 
         // What the caller set by hand is not a config's to take.
-        var explicitMock = real.WithEnvironment("FLOCI_OCI_SERVICES_OKE_MOCK", "true").WithOke(new OkeConfig { Enabled = false });
+        var explicitMock = real.WithEnvironment("FLOCI_OCI_SERVICES_OKE_MOCK", "true").WithOke(new OkeConfig { Enabled = false })
+        .WithPsql(new PsqlConfig { Enabled = false });
         Assert.Equal("true", explicitMock.Environments["FLOCI_OCI_SERVICES_OKE_MOCK"]);
     }
 
@@ -149,7 +152,7 @@ public sealed class OciCloudTest
             .Select(config => config.ServiceToken)
             .OrderBy(token => token, StringComparer.Ordinal);
 
-        Assert.Equal(new[] { "FUNCTIONS", "OKE" }, tokens);
+        Assert.Equal(new[] { "FUNCTIONS", "OKE", "PSQL" }, tokens);
         Assert.Equal(tokens, OciCloud.Descriptor.SocketServices.Select(svc => svc.Token).OrderBy(token => token, StringComparer.Ordinal));
     }
 
@@ -225,5 +228,6 @@ public sealed class OciCloudTest
 
     private static FlociOciBuilder WithoutSocketServices() => new FlociOciBuilder(Image)
         .WithFunctions(new OciFunctionsConfig { Mock = true })
-        .WithOke(new OkeConfig { Enabled = false });
+        .WithOke(new OkeConfig { Enabled = false })
+        .WithPsql(new PsqlConfig { Enabled = false });
 }

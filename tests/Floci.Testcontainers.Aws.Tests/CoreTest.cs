@@ -13,6 +13,18 @@ public sealed class CoreTest
     /// <summary>Every config with a socket rule, enabled and disabled, mocked and real.</summary>
     public static IEnumerable<object[]> SocketConfigs() => new FlociServiceConfig[]
     {
+        new AmazonMqConfig(), new AmazonMqConfig { Enabled = false },
+        new CodeArtifactConfig(), new CodeArtifactConfig { Enabled = false },
+        new DocumentDbConfig(), new DocumentDbConfig { Enabled = false },
+        new DsqlConfig(), new DsqlConfig { Enabled = false },
+        new EmrServerlessConfig(), new EmrServerlessConfig { Enabled = false },
+        new KinesisAnalyticsConfig(), new KinesisAnalyticsConfig { Enabled = false },
+        new MemoryDbConfig(), new MemoryDbConfig { Enabled = false },
+        new MwaaConfig(), new MwaaConfig { Enabled = false },
+        new RedshiftConfig(), new RedshiftConfig { Enabled = false },
+        new SageMakerConfig(), new SageMakerConfig { Enabled = false },
+        new TimestreamInfluxDbConfig(), new TimestreamInfluxDbConfig { Enabled = false },
+        new VerifiedPermissionsConfig(), new VerifiedPermissionsConfig { Enabled = false },
         new BatchConfig(), new BatchConfig { RunnerMode = "docker" },
         new CodeBuildConfig(), new CodeBuildConfig { Enabled = false },
         new Ec2Config(), new Ec2Config { Mock = true },
@@ -101,6 +113,18 @@ public sealed class CoreTest
     }
 
     private static FlociBuilder WithoutSocketServices() => new FlociBuilder(Image)
+        .WithAmazonMq(new AmazonMqConfig { Enabled = false })
+        .WithCodeArtifact(new CodeArtifactConfig { Enabled = false })
+        .WithDocumentDb(new DocumentDbConfig { Enabled = false })
+        .WithDsql(new DsqlConfig { Enabled = false })
+        .WithEmrServerless(new EmrServerlessConfig { Enabled = false })
+        .WithKinesisAnalytics(new KinesisAnalyticsConfig { Enabled = false })
+        .WithMemoryDb(new MemoryDbConfig { Enabled = false })
+        .WithMwaa(new MwaaConfig { Enabled = false })
+        .WithRedshift(new RedshiftConfig { Enabled = false })
+        .WithSageMaker(new SageMakerConfig { Enabled = false })
+        .WithTimestreamInfluxDb(new TimestreamInfluxDbConfig { Enabled = false })
+        .WithVerifiedPermissions(new VerifiedPermissionsConfig { Enabled = false })
         .WithBatch(new BatchConfig())
         .WithCodeBuild(new CodeBuildConfig { Enabled = false })
         .WithEc2(new Ec2Config { Enabled = false })

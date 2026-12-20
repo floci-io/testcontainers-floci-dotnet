@@ -322,6 +322,11 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
             }
         }
 
+        foreach (var mapping in DockerResourceConfiguration.ServiceConfigs.ResourceMappings)
+        {
+            builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
+        }
+
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
         {
             builder = builder.WithPortBinding(port, port);
@@ -418,6 +423,11 @@ public sealed class FlociGcpBuilder : ContainerBuilder<FlociGcpBuilder, FlociGcp
     {
         return Merge(DockerResourceConfiguration, new FlociGcpConfiguration(FlociServiceConfigs.Empty.With(config)));
     }
+
+    /// <summary>Applies the CloudBilling service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociGcpBuilder WithCloudBilling(CloudBillingConfig config) => WithServiceConfig(config);
 
     /// <inheritdoc />
     protected override FlociGcpBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

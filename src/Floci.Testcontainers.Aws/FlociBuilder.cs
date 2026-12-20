@@ -626,6 +626,11 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
             }
         }
 
+        foreach (var port in DockerResourceConfiguration.ServiceConfigs.RandomHostPorts(Environments))
+        {
+            builder = builder.WithPortBinding(port, true);
+        }
+
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
         {
             builder = builder.WithPortBinding(port, port);
@@ -736,6 +741,381 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
             .WithPortBinding(FlociPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(FlociReadiness.UntilHealthy(AwsCloud.Descriptor)));
     }
+
+    /// <summary>Applies the AccessAnalyzer service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithAccessAnalyzer(AccessAnalyzerConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Account service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithAccount(AccountConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the AppIntegrations service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithAppIntegrations(AppIntegrationsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Aps service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithAps(ApsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the BcmPricingCalculator service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithBcmPricingCalculator(BcmPricingCalculatorConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the BedrockAgentCoreControl service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithBedrockAgentCoreControl(BedrockAgentCoreControlConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Bedrock service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithBedrock(BedrockConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Budgets service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithBudgets(BudgetsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CloudHsmV2 service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCloudHsmV2(CloudHsmV2Config config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CodeGuruReviewer service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCodeGuruReviewer(CodeGuruReviewerConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CognitoIdentity service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCognitoIdentity(CognitoIdentityConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Comprehend service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithComprehend(ComprehendConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Connect service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithConnect(ConnectConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ControlCatalog service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithControlCatalog(ControlCatalogConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the DataSync service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDataSync(DataSyncConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Detective service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDetective(DetectiveConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Dlm service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDlm(DlmConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Dms service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDms(DmsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Ec2InstanceConnect service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithEc2InstanceConnect(Ec2InstanceConnectConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Efs service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithEfs(EfsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ElasticBeanstalk service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithElasticBeanstalk(ElasticBeanstalkConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the EventBridgeV2 service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithEventBridgeV2(EventBridgeV2Config config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Fis service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithFis(FisConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the GlobalAccelerator service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithGlobalAccelerator(GlobalAcceleratorConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the GuardDuty service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithGuardDuty(GuardDutyConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Inspector2 service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithInspector2(Inspector2Config config) => WithServiceConfig(config);
+
+    /// <summary>Applies the IotData service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithIotData(IotDataConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the LakeFormation service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithLakeFormation(LakeFormationConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Lightsail service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithLightsail(LightsailConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Macie2 service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithMacie2(Macie2Config config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Marketplace service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithMarketplace(MarketplaceConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the NetworkFirewall service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithNetworkFirewall(NetworkFirewallConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Oam service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithOam(OamConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the PaymentCryptography service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithPaymentCryptography(PaymentCryptographyConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Ram service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRam(RamConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Rekognition service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRekognition(RekognitionConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ResourceExplorer2 service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithResourceExplorer2(ResourceExplorer2Config config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ResourceGroups service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithResourceGroups(ResourceGroupsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Route53Resolver service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRoute53Resolver(Route53ResolverConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Rum service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRum(RumConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the S3Tables service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithS3Tables(S3TablesConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the S3Vectors service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithS3Vectors(S3VectorsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the SecurityHub service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSecurityHub(SecurityHubConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ServiceCatalog service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithServiceCatalog(ServiceCatalogConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the SsoAdmin service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSsoAdmin(SsoAdminConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Translate service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithTranslate(TranslateConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Xray service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithXray(XrayConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ApplicationAutoScaling service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithApplicationAutoScaling(ApplicationAutoScalingConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the BedrockAgentCore service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithBedrockAgentCore(BedrockAgentCoreConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CloudControl service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCloudControl(CloudControlConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CodePipeline service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCodePipeline(CodePipelineConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ControlTower service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithControlTower(ControlTowerConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the IdentityStore service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithIdentityStore(IdentityStoreConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Iot service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithIot(IotConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Organizations service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithOrganizations(OrganizationsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the QuickSight service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithQuickSight(QuickSightConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the RedshiftData service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRedshiftData(RedshiftDataConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the RedshiftServerless service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRedshiftServerless(RedshiftServerlessConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the ServiceQuotas service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithServiceQuotas(ServiceQuotasConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Signer service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSigner(SignerConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the SsoOidc service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSsoOidc(SsoOidcConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Swf service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSwf(SwfConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the AmazonMq service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithAmazonMq(AmazonMqConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the CodeArtifact service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithCodeArtifact(CodeArtifactConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the DocumentDb service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDocumentDb(DocumentDbConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Dsql service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithDsql(DsqlConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Elb service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithElb(ElbConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the EmrServerless service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithEmrServerless(EmrServerlessConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the KinesisAnalytics service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithKinesisAnalytics(KinesisAnalyticsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the MemoryDb service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithMemoryDb(MemoryDbConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Mwaa service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithMwaa(MwaaConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Redshift service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithRedshift(RedshiftConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the SageMaker service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithSageMaker(SageMakerConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the TimestreamInfluxDb service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithTimestreamInfluxDb(TimestreamInfluxDbConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the VerifiedPermissions service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithVerifiedPermissions(VerifiedPermissionsConfig config) => WithServiceConfig(config);
 
     /// <inheritdoc />
     protected override FlociBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)

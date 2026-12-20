@@ -33,6 +33,7 @@ public static class GcpCloud
         {
             new SocketService("BIGQUERY", Mockable: true) { Condition = BigQuerySpawnsContainers },
             new SocketService("CLOUDRUN", Mockable: true),
+            new SocketService("COMPUTE", Mockable: true) { MockedByDefault = true },
             new SocketService("CLOUDSQL", Mockable: true),
             new SocketService("GKE", Mockable: true),
             new SocketService("KAFKA", Mockable: true),

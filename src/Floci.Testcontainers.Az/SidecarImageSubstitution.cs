@@ -10,6 +10,12 @@ internal sealed class SidecarImageSubstitution
 {
     private const string Prefix = "FLOCI_AZ_SERVICES_";
     private const string CredentialsPrefix = "FLOCI_AZ_DOCKER_REGISTRY_CREDENTIALS_";
+    private static readonly IReadOnlyDictionary<string, string> TypedDefaults = new FlociServiceConfig[]
+    {
+        new AcrConfig(), new AksConfig(), new EventHubConfig(), new MariaDbConfig(), new MySqlConfig(),
+        new PostgresConfig(), new RedisConfig(), new ServiceBusConfig(), new SqlConfig(), new VmConfig(),
+    }.SelectMany(config => config.BuildEnvironment()).ToDictionary(pair => pair.Key, pair => pair.Value);
+
     private readonly IReadOnlyDictionary<string, string>? _images;
     private readonly Func<string, SidecarRegistryCredentials?> _credentials;
 
@@ -19,9 +25,10 @@ internal sealed class SidecarImageSubstitution
         _credentials = credentials ?? DockerSidecarCredentials.Resolve;
     }
 
-    internal IReadOnlyDictionary<string, string> Environment(IImage emulator, IReadOnlyDictionary<string, string> env)
+    internal IReadOnlyDictionary<string, string> Environment(IImage emulator, IReadOnlyDictionary<string, string> env, IReadOnlyDictionary<string, string>? explicitEnvironment = null)
     {
         var images = _images ?? Catalog(emulator);
+        var explicitSettings = explicitEnvironment ?? env;
         var result = new Dictionary<string, string>();
         var registries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in images)
@@ -33,13 +40,18 @@ internal sealed class SidecarImageSubstitution
             }
 
             IImage image;
-            if (env.TryGetValue(pair.Key, out var explicitImage))
+            if (env.TryGetValue(pair.Key, out var explicitImage)
+                && (explicitSettings.ContainsKey(pair.Key)
+                    || !TypedDefaults.TryGetValue(pair.Key, out var defaultImage)
+                    || explicitImage != defaultImage))
             {
-                // An explicit setting is authoritative, including an already mirrored image.
+                // Raw settings and nondefault typed images are authoritative, including mirrored images.
                 image = new DockerImage(explicitImage);
             }
             else
             {
+                // Typed defaults are generated values. Keep the catalog tied to the emulator version,
+                // especially Artemis, whose patched jars must match legacy images.
                 image = Substitute(new DockerImage(pair.Value));
                 result[pair.Key] = image.FullName;
             }

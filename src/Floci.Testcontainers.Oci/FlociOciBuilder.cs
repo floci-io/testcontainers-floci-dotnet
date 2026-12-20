@@ -334,6 +334,21 @@ public sealed class FlociOciBuilder : ContainerBuilder<FlociOciBuilder, FlociOci
         return Merge(DockerResourceConfiguration, new FlociOciConfiguration(FlociServiceConfigs.Empty.With(config)));
     }
 
+    /// <summary>Applies PostgreSQL DB system settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociOciBuilder WithPsql(PsqlConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the Organizations service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociOciBuilder WithOrganizations(OciOrganizationsConfig config) => WithServiceConfig(config);
+
+    /// <summary>Applies the GovernanceRules service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociOciBuilder WithGovernanceRules(GovernanceRulesConfig config) => WithServiceConfig(config);
+
     /// <inheritdoc />
     protected override FlociOciBuilder Clone(IResourceConfiguration<CreateContainerParameters> resourceConfiguration)
     {

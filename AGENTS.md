@@ -85,12 +85,10 @@ images before 0.18.0 reset at `POST /_admin/reset`, answering 204). Same triad w
 the identity defaults. The Java reference is `testcontainers-floci/testcontainers-floci-az`; the
 service list and tokens come from `ServicesConfig` in `floci-az`'s `EmulatorConfig.java`.
 
-- **Scope is the cloud MVP**: every service has a record with `Enabled`, and `Mocked` where the
-  emulator has a mock switch (`AzMockableServiceConfig`; the key is `…_MOCKED`, not AWS's `…_MOCK`,
-  and the default is per service: ACI, Container Apps, Service Bus and VM are mocked by default).
-  Typed settings beyond that are ported from Java service by service. The only ones present are those
-  socket detection needs: `CosmosConfig` (engine startup and the four Docker-backed API engines) and
-  `SqlConfig` (data-plane provider, EULA).
+- **Java is the service-config reference**: service records expose typed properties, mock switches,
+  image choices and port ranges. Read the Java config/tests and verify the emulator key before changes.
+  Cosmos detailed engine settings override corresponding legacy boolean switches. Entra seed and
+  Service Bus topology JSON are copied from surviving enabled configs before startup.
 - **Socket table**: `AzCloud.Descriptor.SocketServices`, using the core's `MockSetting`,
   `MockedByDefault` and `Condition`. `AzCloudTest` keeps it in step with the configs.
 - **No baked-in image**: `FlociAzBuilder` only has constructors that take the image.
@@ -120,17 +118,14 @@ service list and tokens come from `ServicesConfig` in `floci-az`'s `EmulatorConf
 
 Starts `floci/floci-gcp` (port 4588, prefix `FLOCI_GCP_`, control plane as in "Control plane" below;
 images before 0.14.0 serve it under `/_floci-gcp`). Triad with a `Gcp` infix (`FlociGcpConfiguration` / `FlociGcpBuilder` /
-`FlociGcpContainer`); `GcpCloud` holds the descriptor and the default project. **There is no Java
-reference**: the source of truth is `ServicesConfig` in `floci-gcp`'s `EmulatorConfig.java` and its
-`docs/`, read at the pinned tag.
+`FlociGcpContainer`); `GcpCloud` holds the descriptor and the default project. **Java is the service-config reference**; verify settings against `ServicesConfig` in
+`floci-gcp`'s `EmulatorConfig.java` and pinned image capabilities.
 
-- **Scope is the cloud MVP**: every service has a record with `Enabled`, and `Mock` where the emulator
-  has a mock switch (`GcpMockableServiceConfig`; the key is `…_MOCK`, default `false`). No other typed
-  settings yet.
-- **Socket table**: `GcpCloud.Descriptor.SocketServices` is BigQuery, Cloud Run, Cloud SQL, GKE and
-  Kafka, the five mockable services. BigQuery has a `Condition`: with
-  `FLOCI_GCP_SERVICES_BIGQUERY_DUCK_URL` set it uses that sidecar and spawns nothing. Cloud Functions
-  is metadata only (no runtime), so it is not in the table. `GcpCloudTest` keeps table and configs in step.
+- **Typed service settings follow Java**, including Compute images, catalogs, execution limits and
+  timeouts, IAM authorization and Service Usage policy. Compute defaults to `Mock = true`;
+  nonmock Compute requires the Docker socket. Inline catalogs are copied before startup.
+- **Socket table**: BigQuery, Cloud Run, Cloud SQL, Compute, GKE and Kafka. BigQuery with a provided
+  `DuckUrl` spawns nothing. Descriptor rules use effective environment values, including raw overrides.
 - **No baked-in image**: `FlociGcpBuilder` only has constructors that take the image.
 - **TLS readiness**: as in Azure, `Build()` adds the core's HTTPS wait when `FLOCI_GCP_TLS_ENABLED=true`
   is in the final environment (the same proxy race exists here; the backend port is 4581).
@@ -158,12 +153,12 @@ reference**: the source of truth is `ServicesConfig` in `floci-gcp`'s `EmulatorC
 
 Starts `floci/floci-oci` (port 4599, prefix `FLOCI_OCI_`, control plane as in "Control plane" below;
 images before 0.7.0 serve it under `/_floci-oci`, with no TLS certificate endpoint). Triad with an `Oci` infix; `OciCloud` holds the descriptor and the
-identity defaults. **There is no Java reference**: the source of truth is `ServicesConfig` in
-`floci-oci`'s `EmulatorConfig.java` and its `docs/`, read at the pinned tag.
+identity defaults. **Java is the service-config reference**; verify settings against `ServicesConfig`
+in `floci-oci`'s `EmulatorConfig.java` and pinned image capabilities.
 
-- **Scope is the cloud MVP**: every service has a record with `Enabled`; Functions and OKE, the two
-  that spawn containers, also have `Mock` (`OciMockableServiceConfig`, key `…_MOCK`, default `false`)
-  and are the whole socket table. No other typed settings yet.
+- **Typed service settings** include Functions runtime images/ports, OKE auth/endpoint/image settings
+  and PSQL image/port/readiness settings. Functions, OKE and PSQL form the socket table and default
+  to real execution (`OciMockableServiceConfig`, `…_MOCK=false`).
 - **No baked-in image**; **always set, overridable**: `FLOCI_OCI_TLS_HTTPS_PORT=0`.
 - **Credentials**: the OCI SDKs and CLI refuse to run without an API key, while the emulator parses
   the signature's `keyId` (`tenancy/user/fingerprint`) and never verifies it. So the container hands
@@ -194,7 +189,7 @@ identity defaults. **There is no Java reference**: the source of truth is `Servi
   (`TlsServiceTest`). `GetTlsCertificateAsync()` reads `/_floci/tls-cert` (0.7.0+); on older images,
   which have no certificate endpoint, it reports the certificate as not available.
 - **Type names that clash with another cloud package carry the cloud prefix**: `OciFunctionsConfig`,
-  `OciKmsConfig`, `OciQueueConfig`. The builder methods stay `WithFunctions`, `WithKms`, `WithQueue`.
+  `OciKmsConfig`, `OciQueueConfig`, `OciOrganizationsConfig`. Builder method names omit the cloud prefix.
 - Image: tests use `TestImages.FlociOci` (`floci/floci-oci:0.7.0`, the first with the contract) and
   `TestImages.FlociOciPreContract` (`floci/floci-oci:0.5.0`, fallback tests only); keep both in sync
   with `.github/docker-images.txt`.
@@ -305,3 +300,17 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
 ## Git
 
 Commit at green checkpoints. **No `Co-Authored-By` trailers.**
+
+## Service configuration parity
+
+Service presence, typed properties, lifecycle wiring and real SDK round trips are separate checks.
+A config record alone does not prove runtime API coverage. Test nondefault properties through public
+builders, caller precedence, replacement/disabled cleanup, socket conditions, ports and file mappings.
+IoT and DSQL emulator listener ports use random host bindings; MemoryDB/MWAA proxy ports use matching
+host/container bindings. SES v1/v2 share `FLOCI_SERVICES_SES_ENABLED`; `WithSes` and `WithSesV2`
+target the same service and the later config replaces the earlier one.
+
+For Azure sidecar substitution, raw environment image values and nondefault typed image choices are
+authoritative. Generated typed defaults use the version-bound catalog before substitution; in
+particular older emulator images require their matching patched Artemis image. Do not classify
+generated config defaults as explicit caller images when applying authenticated substitution.

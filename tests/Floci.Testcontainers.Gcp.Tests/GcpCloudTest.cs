@@ -13,6 +13,7 @@ public sealed class GcpCloudTest
     /// <summary>Every config with a socket rule, enabled and disabled, mocked and real.</summary>
     public static IEnumerable<object[]> SocketConfigs() => new FlociServiceConfig[]
     {
+        new ComputeConfig(), new ComputeConfig { Mock = false }, new ComputeConfig { Enabled = false },
         new BigQueryConfig(), new BigQueryConfig { Mock = true }, new BigQueryConfig { Enabled = false },
         new CloudRunConfig(), new CloudRunConfig { Mock = true }, new CloudRunConfig { Enabled = false },
         new CloudSqlConfig(), new CloudSqlConfig { Mock = true }, new CloudSqlConfig { Enabled = false },
@@ -144,7 +145,7 @@ public sealed class GcpCloudTest
             .Select(config => config.ServiceToken)
             .OrderBy(token => token, StringComparer.Ordinal);
 
-        Assert.Equal(new[] { "BIGQUERY", "CLOUDRUN", "CLOUDSQL", "GKE", "KAFKA" }, tokens);
+        Assert.Equal(new[] { "BIGQUERY", "CLOUDRUN", "CLOUDSQL", "COMPUTE", "GKE", "KAFKA" }, tokens);
         Assert.Equal(tokens, GcpCloud.Descriptor.SocketServices.Select(svc => svc.Token).OrderBy(token => token, StringComparer.Ordinal));
     }
 
@@ -156,7 +157,7 @@ public sealed class GcpCloudTest
 
         Assert.All(
             GcpCloud.Descriptor.SocketServices,
-            svc => Assert.True((GcpCloud.Descriptor with { SocketServices = new[] { svc } }).DockerSocketRequired(empty)));
+            svc => Assert.Equal(!svc.MockedByDefault, (GcpCloud.Descriptor with { SocketServices = new[] { svc } }).DockerSocketRequired(empty)));
     }
 
     [Fact]

@@ -67,6 +67,12 @@ public abstract record FlociServiceConfig
     /// </summary>
     internal virtual IReadOnlyCollection<int> FixedHostPorts => Array.Empty<int>();
 
+    /// <summary>Gets additional emulator listener ports from the effective final environment.</summary>
+    internal virtual IReadOnlyCollection<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) => Array.Empty<int>();
+
+    /// <summary>Gets UTF-8 or binary files copied into the emulator before startup, by container path.</summary>
+    internal virtual IReadOnlyDictionary<string, byte[]> ResourceMappings => new Dictionary<string, byte[]>();
+
     /// <summary>
     /// Builds the environment variables that represent this configuration.
     /// </summary>

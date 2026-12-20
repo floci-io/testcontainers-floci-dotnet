@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Az;
@@ -53,6 +54,27 @@ public sealed record CosmosConfig : AzMockableServiceConfig
     /// </summary>
     public bool Gremlin { get; init; }
 
+    /// <summary>Gets the default Cosmos API.</summary>
+    public string DefaultApi { get; init; } = "nosql";
+
+    /// <summary>Gets detailed settings for the NoSql API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? NoSqlSettings { get; init; }
+
+    /// <summary>Gets detailed settings for the MongoDb API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? MongoDbSettings { get; init; }
+
+    /// <summary>Gets detailed settings for the PostgreSql API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? PostgreSqlSettings { get; init; }
+
+    /// <summary>Gets detailed settings for the Cassandra API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? CassandraSettings { get; init; }
+
+    /// <summary>Gets detailed settings for the Gremlin API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? GremlinSettings { get; init; }
+
+    /// <summary>Gets detailed settings for the Table API, overriding its legacy enable switch when present.</summary>
+    public CosmosApiConfig? TableSettings { get; init; }
+
     /// <inheritdoc />
     protected override string ServiceKey => "COSMOS";
 
@@ -60,16 +82,30 @@ public sealed record CosmosConfig : AzMockableServiceConfig
     internal override bool RequiresDockerAccess =>
         !Mocked
         && !string.Equals(EngineStartup, "disabled", StringComparison.OrdinalIgnoreCase)
-        && (MongoDb || PostgreSql || Cassandra || Gremlin);
+        && ((MongoDbSettings?.Enabled ?? MongoDb) || (PostgreSqlSettings?.Enabled ?? PostgreSql) || (CassandraSettings?.Enabled ?? Cassandra) || (GremlinSettings?.Enabled ?? Gremlin));
 
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
         base.AddSettings(env, prefix);
         env[prefix + "ENGINES_STARTUP"] = EngineStartup;
-        env[prefix + "ENGINES_MONGODB_ENABLED"] = MongoDb ? "true" : "false";
-        env[prefix + "ENGINES_POSTGRESQL_ENABLED"] = PostgreSql ? "true" : "false";
-        env[prefix + "ENGINES_CASSANDRA_ENABLED"] = Cassandra ? "true" : "false";
-        env[prefix + "ENGINES_GREMLIN_ENABLED"] = Gremlin ? "true" : "false";
+        env[prefix + "ENGINES_DEFAULT_API"] = DefaultApi;
+        env[prefix + "ENGINES_MONGODB_ENABLED"] = (MongoDbSettings?.Enabled ?? MongoDb) ? "true" : "false";
+        env[prefix + "ENGINES_POSTGRESQL_ENABLED"] = (PostgreSqlSettings?.Enabled ?? PostgreSql) ? "true" : "false";
+        env[prefix + "ENGINES_CASSANDRA_ENABLED"] = (CassandraSettings?.Enabled ?? Cassandra) ? "true" : "false";
+        env[prefix + "ENGINES_GREMLIN_ENABLED"] = (GremlinSettings?.Enabled ?? Gremlin) ? "true" : "false";
+        void Api(string name, CosmosApiConfig? settings)
+        {
+            if (settings is null) { return; }
+            env[prefix + "ENGINES_" + name + "_ENABLED"] = settings.Enabled ? "true" : "false";
+            if (settings.Image is not null) { env[prefix + "ENGINES_" + name + "_IMAGE"] = settings.Image; }
+            if (settings.Port is { } port) { env[prefix + "ENGINES_" + name + "_PORT"] = port.ToString(CultureInfo.InvariantCulture); }
+        }
+        Api("NOSQL", NoSqlSettings ?? new CosmosApiConfig());
+        Api("MONGODB", MongoDbSettings);
+        Api("POSTGRESQL", PostgreSqlSettings);
+        Api("CASSANDRA", CassandraSettings);
+        Api("GREMLIN", GremlinSettings);
+        Api("TABLE", TableSettings ?? new CosmosApiConfig());
     }
 }
