@@ -19,9 +19,11 @@ public sealed class BehavioralSettingsServiceTest
         const string catalog = """
             defaultDockerImage: alpine:3.21
             images:
-              - imageId: ami-local-parity
+              - imageId: ami-0a1234567890abcd1
                 dockerImage: alpine:3.21
                 name: parity-catalog-image
+                description: Local behavioral parity image
+                creationDate: "2026-12-20T00:00:00.000Z"
                 architecture: x86_64
                 ownerId: "000000000000"
             """;
@@ -30,7 +32,7 @@ public sealed class BehavioralSettingsServiceTest
             .Build();
         await floci.StartAsync();
         using var ec2 = new AmazonEC2Client(floci.AccessKey, floci.SecretKey, new AmazonEC2Config { ServiceURL = floci.GetEndpoint(), AuthenticationRegion = floci.Region });
-        var response = await ec2.DescribeImagesAsync(new DescribeImagesRequest { ImageIds = new() { "ami-local-parity" } });
+        var response = await ec2.DescribeImagesAsync(new DescribeImagesRequest { ImageIds = new() { "ami-0a1234567890abcd1" } });
         var image = Assert.Single(response.Images);
         Assert.Equal("parity-catalog-image", image.Name);
         Assert.Equal(catalog, Encoding.UTF8.GetString(await floci.ReadFileAsync("/tmp/floci-ec2-image-catalog.yaml")));
