@@ -90,6 +90,15 @@ jobs:
           dotnet test tests/Floci.Testcontainers.Gcp.Tests/Floci.Testcontainers.Gcp.Tests.csproj -c Release --no-build
           dotnet test tests/Floci.Testcontainers.Oci.Tests/Floci.Testcontainers.Oci.Tests.csproj -c Release --no-build
 
+      - name: Preserve native behavioral evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: behavior-unit-dotnet
+          path: .behavior-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   integration:
     needs: changes
     # Run when the filter says so, and also whenever the filter itself did not succeed: an unknown
@@ -139,7 +148,20 @@ jobs:
 
       - name: Integration tests
         run: |
-          dotnet test tests/Floci.Testcontainers.Aws.IntegrationTests/Floci.Testcontainers.Aws.IntegrationTests.csproj -c Release
+          python3 scripts/check-service-behavior.py run \
+            --language dotnet --tier sdk --require-case aws.rds.sql-lifecycle \
+            --results .behavior-results/sdk.json --native .behavior-results/sdk.trx --format trx \
+            --execute dotnet test tests/Floci.Testcontainers.Aws.IntegrationTests/Floci.Testcontainers.Aws.IntegrationTests.csproj \
+            -c Release --logger 'trx;LogFileName=sdk.trx' --results-directory .behavior-results
           dotnet test tests/Floci.Testcontainers.Az.IntegrationTests/Floci.Testcontainers.Az.IntegrationTests.csproj -c Release
           dotnet test tests/Floci.Testcontainers.Gcp.IntegrationTests/Floci.Testcontainers.Gcp.IntegrationTests.csproj -c Release
           dotnet test tests/Floci.Testcontainers.Oci.IntegrationTests/Floci.Testcontainers.Oci.IntegrationTests.csproj -c Release
+
+      - name: Preserve native behavioral evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: behavior-sdk-dotnet
+          path: .behavior-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
