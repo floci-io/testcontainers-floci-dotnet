@@ -23,3 +23,6 @@ coverage*.info
 
 # Local scratch: backlog, plans, notes (never committed)
 /local/
+
+# Behavioral test observations and native execution reports.
+/.behavior-results/

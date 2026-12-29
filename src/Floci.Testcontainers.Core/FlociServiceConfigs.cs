@@ -103,19 +103,25 @@ public sealed class FlociServiceConfigs
     public IReadOnlyCollection<int> FixedHostPorts =>
         Ordered().Where(config => config.Enabled).SelectMany(config => config.FixedHostPorts).Distinct().ToArray();
 
+    /// <summary>Gets fixed ports from final settings, including raw service enable/disable.</summary>
+    internal IEnumerable<int> EffectiveFixedHostPorts(IReadOnlyDictionary<string, string> environment) =>
+        Ordered().Where(config => config.IsEffectivelyEnabled(environment)).SelectMany(config => config.EffectiveFixedHostPorts(environment)).Distinct();
+
     /// <summary>Gets file copies for the surviving enabled configurations.</summary>
     internal IEnumerable<KeyValuePair<string, byte[]>> ResourceMappings =>
         Ordered().Where(config => config.Enabled).SelectMany(config => config.ResourceMappings);
 
     /// <summary>Gets additional emulator listener ports using explicit overrides.</summary>
     internal IEnumerable<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) =>
-        Ordered().Where(config => config.Enabled).SelectMany(config => config.RandomHostPorts(environment)).Distinct();
+        Ordered().Where(config => config.IsEffectivelyEnabled(environment)).SelectMany(config => config.RandomHostPorts(environment)).Distinct();
 
     /// <summary>Gets only inline files whose destination remains owned by their typed config.</summary>
     internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveResourceMappings(
         IReadOnlyDictionary<string, string> environment, IReadOnlyDictionary<string, string> explicitEnvironment)
     {
-        foreach (var config in Ordered().Where(config => config.Enabled))
+        var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+        var files = new List<KeyValuePair<string, byte[]>>();
+        foreach (var config in Ordered().Where(config => config.IsEffectivelyEnabled(environment)))
         {
             foreach (var file in config.ResourceMappings)
             {
@@ -125,9 +131,17 @@ public sealed class FlociServiceConfigs
                 {
                     continue;
                 }
-                yield return file;
+                var owner = key ?? config.GetType().Name;
+                if (owners.TryGetValue(file.Key, out var other))
+                {
+                    throw new InvalidOperationException(
+                        $"Inline files for {other} and {owner} both target {file.Key}; give each a distinct container path.");
+                }
+                owners.Add(file.Key, owner);
+                files.Add(file);
             }
         }
+        return files;
     }
 
     /// <summary>Gets keys explicitly assigned by surviving enabled typed configs.</summary>

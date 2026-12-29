@@ -42,6 +42,42 @@ public sealed record EcsConfig : FlociServiceConfig
     /// </summary>
     public string? DockerNetwork { get; init; }
 
+    /// <summary>Gets publish awsvpc ports to host; null preserves the emulator default.</summary>
+    public bool? PublishAwsvpcPortsToHost { get; init; }
+
+    /// <summary>Gets host volume roots; null preserves the emulator default.</summary>
+    public IReadOnlyList<string>? HostVolumeRoots { get; init; }
+
+    /// <summary>Gets allow unsafe host volumes; null preserves the emulator default.</summary>
+    public bool? AllowUnsafeHostVolumes { get; init; }
+
+    /// <summary>Gets reconcile containers on startup; null preserves the emulator default.</summary>
+    public bool? ReconcileContainersOnStartup { get; init; }
+
+    /// <summary>Gets image pull behavior; null preserves the emulator default.</summary>
+    public string? ImagePullBehavior { get; init; }
+
+    /// <summary>Gets task role credentials enabled; null preserves the emulator default.</summary>
+    public bool? TaskRoleCredentialsEnabled { get; init; }
+
+    /// <summary>Gets task role credentials ttl seconds; null preserves the emulator default.</summary>
+    public long? TaskRoleCredentialsTtlSeconds { get; init; }
+
+    /// <summary>Gets task role credentials port; null preserves the emulator default.</summary>
+    public int? TaskRoleCredentialsPort { get; init; }
+
+    /// <summary>Gets task role credentials proxy image; null preserves the emulator default.</summary>
+    public string? TaskRoleCredentialsProxyImage { get; init; }
+
+    /// <summary>Gets dynamic awsvpc host ports; null preserves the emulator default.</summary>
+    public bool? DynamicAwsvpcHostPorts { get; init; }
+
+    /// <summary>Gets host port bind address; null preserves the emulator default.</summary>
+    public string? HostPortBindAddress { get; init; }
+
+    /// <summary>Gets allow privileged containers; null preserves the emulator default.</summary>
+    public bool? AllowPrivilegedContainers { get; init; }
+
     /// <inheritdoc />
     protected override string ServiceKey => "ECS";
 
@@ -55,6 +91,18 @@ public sealed record EcsConfig : FlociServiceConfig
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
+        if (PublishAwsvpcPortsToHost is not null) { env[prefix + "PUBLISH_AWSVPC_PORTS_TO_HOST"] = (PublishAwsvpcPortsToHost.Value ? "true" : "false"); }
+        if (HostVolumeRoots is not null) { env[prefix + "HOST_VOLUME_ROOTS"] = string.Join(",", HostVolumeRoots); }
+        if (AllowUnsafeHostVolumes is not null) { env[prefix + "ALLOW_UNSAFE_HOST_VOLUMES"] = (AllowUnsafeHostVolumes.Value ? "true" : "false"); }
+        if (ReconcileContainersOnStartup is not null) { env[prefix + "RECONCILE_CONTAINERS_ON_STARTUP"] = (ReconcileContainersOnStartup.Value ? "true" : "false"); }
+        if (ImagePullBehavior is not null) { env[prefix + "IMAGE_PULL_BEHAVIOR"] = ImagePullBehavior; }
+        if (TaskRoleCredentialsEnabled is not null) { env[prefix + "TASK_ROLE_CREDENTIALS_ENABLED"] = (TaskRoleCredentialsEnabled.Value ? "true" : "false"); }
+        if (TaskRoleCredentialsTtlSeconds is not null) { env[prefix + "TASK_ROLE_CREDENTIALS_TTL_SECONDS"] = TaskRoleCredentialsTtlSeconds.Value.ToString(CultureInfo.InvariantCulture); }
+        if (TaskRoleCredentialsPort is not null) { env[prefix + "TASK_ROLE_CREDENTIALS_PORT"] = TaskRoleCredentialsPort.Value.ToString(CultureInfo.InvariantCulture); }
+        if (TaskRoleCredentialsProxyImage is not null) { env[prefix + "TASK_ROLE_CREDENTIALS_PROXY_IMAGE"] = TaskRoleCredentialsProxyImage; }
+        if (DynamicAwsvpcHostPorts is not null) { env[prefix + "DYNAMIC_AWSVPC_HOST_PORTS"] = (DynamicAwsvpcHostPorts.Value ? "true" : "false"); }
+        if (HostPortBindAddress is not null) { env[prefix + "HOST_PORT_BIND_ADDRESS"] = HostPortBindAddress; }
+        if (AllowPrivilegedContainers is not null) { env[prefix + "ALLOW_PRIVILEGED_CONTAINERS"] = (AllowPrivilegedContainers.Value ? "true" : "false"); }
         env[prefix + "MOCK"] = Mock ? "true" : "false";
         env[prefix + "DEFAULT_MEMORY_MB"] = MemoryMb.ToString(CultureInfo.InvariantCulture);
         env[prefix + "DEFAULT_CPU_UNITS"] = CpuUnits.ToString(CultureInfo.InvariantCulture);

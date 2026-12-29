@@ -635,16 +635,31 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
 
         foreach (var port in DockerResourceConfiguration.ServiceConfigs.RandomHostPorts(Environments))
         {
-            builder = builder.WithPortBinding(port, true);
+            if (!HasCallerPortBinding(port)) { builder = builder.WithPortBinding(port, true); }
         }
 
-        foreach (var port in DockerResourceConfiguration.ServiceConfigs.FixedHostPorts)
+        foreach (var port in DockerResourceConfiguration.ServiceConfigs.EffectiveFixedHostPorts(Environments))
         {
-            builder = builder.WithPortBinding(port, port);
+            if (!HasCallerPortBinding(port)) { builder = builder.WithPortBinding(port, port); }
         }
 
+        foreach (var mapping in EffectiveServiceResourceMappings)
+        {
+            builder = builder.WithResourceMapping(mapping.Value, FilePath.Of(mapping.Key));
+        }
         return builder;
     }
+
+    /// <summary>Gets the configured TCP bindings for builder behavior tests.</summary>
+    internal IReadOnlyDictionary<string, string> ServicePortBindings => DockerResourceConfiguration.PortBindings;
+
+    /// <summary>Whether the caller supplied a binding for this TCP listener.</summary>
+    private bool HasCallerPortBinding(int port) => DockerResourceConfiguration.PortBindings.ContainsKey(port.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        || DockerResourceConfiguration.PortBindings.ContainsKey(port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/tcp");
+
+    /// <summary>Gets owned generated files after explicit caller destination precedence.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveServiceResourceMappings =>
+        DockerResourceConfiguration.ServiceConfigs.EffectiveResourceMappings(Environments, DockerResourceConfiguration.Environments);
 
     /// <summary>
     /// Points RDS endpoints at the Docker host, as the Java module does, unless RDS is disabled or

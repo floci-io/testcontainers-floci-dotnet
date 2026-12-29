@@ -68,6 +68,26 @@ public abstract record FlociServiceConfig
     /// </summary>
     internal virtual IReadOnlyCollection<int> FixedHostPorts => Array.Empty<int>();
 
+    /// <summary>Gets fixed listener bindings after final environment overrides.</summary>
+    internal virtual IReadOnlyCollection<int> EffectiveFixedHostPorts(IReadOnlyDictionary<string, string> environment) => FixedHostPorts;
+
+    /// <summary>Whether the final service setting enables this configuration.</summary>
+    internal bool IsEffectivelyEnabled(IReadOnlyDictionary<string, string> environment) =>
+        Flag(environment, "ENABLED", Enabled);
+
+    /// <summary>Reads a final boolean setting.</summary>
+    internal bool Flag(IReadOnlyDictionary<string, string> environment, string setting, bool fallback) =>
+        environment.TryGetValue(EnvPrefix + setting, out var value) ? string.Equals(value, "true", StringComparison.OrdinalIgnoreCase) : fallback;
+
+    /// <summary>Reads a final TCP port, rejecting malformed or out-of-range values.</summary>
+    internal int ReadPort(IReadOnlyDictionary<string, string> environment, string setting, int fallback)
+    {
+        if (!environment.TryGetValue(EnvPrefix + setting, out var value)) { return fallback; }
+        if (!int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var port)
+            || port < 1 || port > 65535) { throw new ArgumentOutOfRangeException(setting, "Port must be between 1 and 65535."); }
+        return port;
+    }
+
     /// <summary>Gets additional emulator listener ports from the effective final environment.</summary>
     internal virtual IReadOnlyCollection<int> RandomHostPorts(IReadOnlyDictionary<string, string> environment) => Array.Empty<int>();
 
