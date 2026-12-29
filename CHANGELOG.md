@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+
+### Features
+
+* extend AWS behavior settings and verify service behavior ([#226](https://github.com/floci-io/testcontainers-floci-dotnet/issues/226)) ([dc4473a](https://github.com/floci-io/testcontainers-floci-dotnet/commit/dc4473a0c1460596ed9a6f0cc7da1a18552afe88))
+
 ## [1.3.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.2.0...v1.3.0) (2026-12-20)
 
 
