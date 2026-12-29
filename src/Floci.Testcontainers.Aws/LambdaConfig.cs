@@ -165,10 +165,11 @@ public sealed record LambdaConfig : FlociServiceConfig
 
     internal override IReadOnlyCollection<int> EffectiveFixedHostPorts(IReadOnlyDictionary<string, string> environment)
     {
-        if (!ExposeRuntimePorts) { return Array.Empty<int>(); }
-        var first = ReadPort(environment, "RUNTIME_API_BASE_PORT", Enabled ? RuntimeApiBasePort : 12000);
+        // A disabled typed config contributes no custom settings, so a raw re-enable publishes nothing.
+        if (!(Enabled && ExposeRuntimePorts)) { return Array.Empty<int>(); }
+        var first = ReadPort(environment, "RUNTIME_API_BASE_PORT", RuntimeApiBasePort);
         var last = environment.ContainsKey(EnvPrefix + "RUNTIME_API_MAX_PORT")
-            ? ReadPort(environment, "RUNTIME_API_MAX_PORT", 1) : Enabled ? PortRange.Maximum(first, RuntimeApiPortsCount) : 12499;
+            ? ReadPort(environment, "RUNTIME_API_MAX_PORT", 1) : PortRange.Maximum(first, RuntimeApiPortsCount);
         return PortRange.Ports(first, last - first + 1);
     }
 

@@ -119,6 +119,8 @@ public sealed class FlociServiceConfigs
     internal IEnumerable<KeyValuePair<string, byte[]>> EffectiveResourceMappings(
         IReadOnlyDictionary<string, string> environment, IReadOnlyDictionary<string, string> explicitEnvironment)
     {
+        var owners = new Dictionary<string, string>(StringComparer.Ordinal);
+        var files = new List<KeyValuePair<string, byte[]>>();
         foreach (var config in Ordered().Where(config => config.IsEffectivelyEnabled(environment)))
         {
             foreach (var file in config.ResourceMappings)
@@ -129,9 +131,17 @@ public sealed class FlociServiceConfigs
                 {
                     continue;
                 }
-                yield return file;
+                var owner = key ?? config.GetType().Name;
+                if (owners.TryGetValue(file.Key, out var other))
+                {
+                    throw new InvalidOperationException(
+                        $"Inline files for {other} and {owner} both target {file.Key}; give each a distinct container path.");
+                }
+                owners.Add(file.Key, owner);
+                files.Add(file);
             }
         }
+        return files;
     }
 
     /// <summary>Gets keys explicitly assigned by surviving enabled typed configs.</summary>

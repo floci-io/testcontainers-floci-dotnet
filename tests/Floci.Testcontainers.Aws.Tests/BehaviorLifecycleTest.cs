@@ -110,9 +110,19 @@ public sealed class BehaviorLifecycleTest
         var ec2 = AwsTestBuilders.DisableAll(new FlociBuilder(Image)).WithEc2(new Ec2Config { Enabled = false, ImdsPort = 19169, AppPortRangeStart = 31000, AppPortsCount = 3 }).WithEnvironment("FLOCI_SERVICES_EC2_ENABLED", "true");
         Assert.Equal(new[] { 9169 }, Ports(ec2));
         var lambda = AwsTestBuilders.DisableAll(new FlociBuilder(Image)).WithLambda(new LambdaConfig { Enabled = false, RuntimeApiBasePort = 23000, RuntimeApiPortsCount = 3, ExposeRuntimePorts = true }).WithEnvironment("FLOCI_SERVICES_LAMBDA_ENABLED", "true");
-        Assert.Equal(Enumerable.Range(12000, 500), Ports(lambda));
+        Assert.Empty(Ports(lambda));
         var rds = AwsTestBuilders.DisableAll(new FlociBuilder(Image)).WithRds(new RdsConfig { Enabled = false, ProxyBasePort = 24000, ProxyPortsCount = 3 }).WithEnvironment("FLOCI_SERVICES_RDS_ENABLED", "true").WithEnvironment("FLOCI_SERVICES_RDS_PROXY_BASE_PORT", "25000").WithEnvironment("FLOCI_SERVICES_RDS_PROXY_MAX_PORT", "25001");
         Assert.Equal(new[] { 25000, 25001 }, Ports(rds));
+    }
+
+    [Fact]
+    public void InlineFilesSharingOneDestinationAreRejected()
+    {
+        var builder = new FlociBuilder(Image)
+            .WithEc2(new Ec2Config { ImageCatalog = "images: []", ImageCatalogFile = "/tmp/shared" })
+            .WithStepFunctions(new StepFunctionsConfig { MockConfig = "{}", MockConfigFile = "/tmp/shared" });
+        var error = Assert.Throws<InvalidOperationException>(() => builder.EffectiveServiceResourceMappings.ToList());
+        Assert.Contains("/tmp/shared", error.Message);
     }
 
     [Fact]
