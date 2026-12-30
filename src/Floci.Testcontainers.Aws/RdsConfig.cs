@@ -93,6 +93,18 @@ public sealed record RdsConfig : FlociServiceConfig
     /// <summary>Gets export staging bucket; null preserves the emulator default.</summary>
     public string? ExportStagingBucket { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether <c>Describe*</c> reports the port a client requested
+    /// instead of the proxy port. Defaults to <see langword="false" />.
+    /// </summary>
+    public bool AdvertiseRequestedPort { get; init; } = false;
+
+    /// <summary>
+    /// Gets a value indicating whether DB instances, clusters and proxies in a Docker-backed VPC
+    /// are served at their own addresses there. Defaults to <see langword="false" />.
+    /// </summary>
+    public bool EndpointsInVpc { get; init; } = false;
+
     /// <inheritdoc />
     protected override string ServiceKey => "RDS";
 
@@ -129,6 +141,8 @@ public sealed record RdsConfig : FlociServiceConfig
         env[prefix + "DEFAULT_POSTGRES_IMAGE"] = PostgresImage;
         env[prefix + "DEFAULT_MYSQL_IMAGE"] = MysqlImage;
         env[prefix + "DEFAULT_MARIADB_IMAGE"] = MariadbImage;
+        env[prefix + "ADVERTISE_REQUESTED_PORT"] = AdvertiseRequestedPort ? "true" : "false";
+        env[prefix + "ENDPOINTS_IN_VPC"] = EndpointsInVpc ? "true" : "false";
 
         if (!string.IsNullOrEmpty(DockerNetwork))
         {

@@ -67,4 +67,36 @@ public sealed class ElastiCacheConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_ELASTICACHE_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_ELASTICACHE_PROXY_BASE_PORT", env.Keys);
     }
+
+    [Fact]
+    public void DefaultElastiCacheAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new ElastiCacheConfig().BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND"]);
+        Assert.Equal("dump.rdb", env["FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME"]);
+    }
+
+    [Fact]
+    public void CustomElastiCacheAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new ElastiCacheConfig
+        {
+            ShellLessBackend = true,
+            ShellLessBackendDbfilename = "snapshot.rdb",
+        }.BuildEnvironment();
+
+        Assert.Equal("true", env["FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND"]);
+        Assert.Equal("snapshot.rdb", env["FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME"]);
+    }
+
+    [Fact]
+    public void DisabledElastiCacheEmitsNoAwsTwoSixSettings()
+    {
+        var env = new ElastiCacheConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ELASTICACHE_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME", env.Keys);
+    }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Aws;
@@ -17,12 +18,19 @@ namespace Floci.Testcontainers.Aws;
 [PublicAPI]
 public sealed record CloudWatchMetricsConfig : FlociServiceConfig
 {
+    /// <summary>
+    /// Gets the upper bound on the datapoints kept per account in each namespace a service
+    /// publishes by itself, such as <c>AWS/SQS</c>; <c>0</c> or less for no bound.
+    /// Defaults to <c>100000</c>.
+    /// </summary>
+    public int MaxStoredDatapoints { get; init; } = 100000;
+
     /// <inheritdoc />
     protected override string ServiceKey => "CLOUDWATCHMETRICS";
 
     /// <inheritdoc />
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
-        // CloudWatch Metrics has no additional settings beyond the enabled flag.
+        env[prefix + "MAX_STORED_DATAPOINTS"] = MaxStoredDatapoints.ToString(CultureInfo.InvariantCulture);
     }
 }

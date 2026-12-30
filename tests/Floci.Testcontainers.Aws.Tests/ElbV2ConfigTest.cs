@@ -55,4 +55,32 @@ public sealed class ElbV2ConfigTest
     {
         Assert.Empty(new ElbV2Config().FixedHostPorts);
     }
+
+    [Fact]
+    public void DefaultElbV2AwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new ElbV2Config().BuildEnvironment();
+
+        Assert.Equal("aws", env["FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE"]);
+    }
+
+    [Fact]
+    public void CustomElbV2AwsTwoSixSettingsAreEmitted()
+    {
+        var env = new ElbV2Config
+        {
+            AlbZoneRule = ElbV2AlbZoneRule.AllowSingleZone,
+        }.BuildEnvironment();
+
+        Assert.Equal("allow-single-zone", env["FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE"]);
+    }
+
+    [Fact]
+    public void DisabledElbV2EmitsNoAwsTwoSixSettings()
+    {
+        var env = new ElbV2Config { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ELBV2_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE", env.Keys);
+    }
 }

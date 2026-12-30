@@ -16,8 +16,10 @@ public sealed class CoreTest
         new AmazonMqConfig(), new AmazonMqConfig { Enabled = false },
         new CodeArtifactConfig(), new CodeArtifactConfig { Enabled = false },
         new DocumentDbConfig(), new DocumentDbConfig { Enabled = false },
-        new DsqlConfig(), new DsqlConfig { Enabled = false },
+        new DsqlConfig(), new DsqlConfig { Enabled = false }, new DsqlConfig { Backend = DsqlBackend.External },
         new EmrServerlessConfig(), new EmrServerlessConfig { Enabled = false },
+        new EmrContainersConfig(), new EmrContainersConfig { RunnerMode = "docker" }, new EmrContainersConfig { RunnerMode = "docker", Enabled = false },
+        new GlueConfig(), new GlueConfig { RunnerMode = "docker" }, new GlueConfig { RunnerMode = "docker", Enabled = false },
         new KinesisAnalyticsConfig(), new KinesisAnalyticsConfig { Enabled = false },
         new MemoryDbConfig(), new MemoryDbConfig { Enabled = false },
         new MwaaConfig(), new MwaaConfig { Enabled = false },
@@ -59,7 +61,7 @@ public sealed class CoreTest
         var tokens = typeof(FlociBuilder).Assembly.GetTypes()
             .Where(type => typeof(FlociServiceConfig).IsAssignableFrom(type) && !type.IsAbstract)
             .Select(type => (FlociServiceConfig)Activator.CreateInstance(type)!)
-            .Where(config => config.RequiresDockerAccess || config is BatchConfig)
+            .Where(config => config.RequiresDockerAccess || config is BatchConfig || config is EmrContainersConfig || config is GlueConfig)
             .Select(config => config.ServiceToken);
 
         foreach (var token in tokens)
@@ -118,6 +120,8 @@ public sealed class CoreTest
         .WithDocumentDb(new DocumentDbConfig { Enabled = false })
         .WithDsql(new DsqlConfig { Enabled = false })
         .WithEmrServerless(new EmrServerlessConfig { Enabled = false })
+        .WithEmrContainers(new EmrContainersConfig { Enabled = false })
+        .WithGlue(new GlueConfig { Enabled = false })
         .WithKinesisAnalytics(new KinesisAnalyticsConfig { Enabled = false })
         .WithMemoryDb(new MemoryDbConfig { Enabled = false })
         .WithMwaa(new MwaaConfig { Enabled = false })

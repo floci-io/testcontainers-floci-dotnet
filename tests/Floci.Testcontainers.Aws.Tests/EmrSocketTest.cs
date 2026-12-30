@@ -18,6 +18,13 @@ public sealed class EmrSocketTest
     [InlineData("EMRSERVERLESS", "docker", true)]
     [InlineData("EMRSERVERLESS", "DOCKER", true)]
     [InlineData("EMRSERVERLESS", "container", false)]
+    [InlineData("EMRCONTAINERS", null, false)]
+    [InlineData("EMRCONTAINERS", "immediate", false)]
+    [InlineData("EMRCONTAINERS", "docker", true)]
+    [InlineData("EMRCONTAINERS", "Docker", true)]
+    [InlineData("GLUE", null, false)]
+    [InlineData("GLUE", "immediate", false)]
+    [InlineData("GLUE", "docker", true)]
     public void OnlyEnabledDockerRunnersNeedTheSocket(string token, string? mode, bool required)
     {
         var env = new Dictionary<string, string>();

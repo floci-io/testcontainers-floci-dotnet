@@ -75,4 +75,36 @@ public sealed class EcrConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_ECR_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_ECR_REGISTRY_IMAGE", env.Keys);
     }
+
+    [Fact]
+    public void DefaultEcrAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new EcrConfig().BuildEnvironment();
+
+        Assert.Equal("true", env["FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED"]);
+        Assert.Equal("60", env["FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS"]);
+    }
+
+    [Fact]
+    public void CustomEcrAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new EcrConfig
+        {
+            LifecycleSweepEnabled = false,
+            LifecycleSweepIntervalSeconds = 15,
+        }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED"]);
+        Assert.Equal("15", env["FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS"]);
+    }
+
+    [Fact]
+    public void DisabledEcrEmitsNoAwsTwoSixSettings()
+    {
+        var env = new EcrConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ECR_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS", env.Keys);
+    }
 }

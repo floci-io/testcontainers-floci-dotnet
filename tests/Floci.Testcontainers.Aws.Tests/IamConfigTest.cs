@@ -43,4 +43,36 @@ public sealed class IamConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_IAM_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED", env.Keys);
     }
+
+    [Fact]
+    public void DefaultIamAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new IamConfig().BuildEnvironment();
+
+        Assert.Equal("floci", env["FLOCI_SERVICES_IAM_SEED_DEPLOYER_ACCESS_KEY_ID"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_IAM_PARTNER_PERMISSION_BOUNDARIES_PATH", env.Keys);
+    }
+
+    [Fact]
+    public void CustomIamAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new IamConfig
+        {
+            SeedDeployerAccessKeyId = "AKIADEPLOYER0000000001",
+            PartnerPermissionBoundariesPath = "/etc/floci/partner-boundaries.json",
+        }.BuildEnvironment();
+
+        Assert.Equal("AKIADEPLOYER0000000001", env["FLOCI_SERVICES_IAM_SEED_DEPLOYER_ACCESS_KEY_ID"]);
+        Assert.Equal("/etc/floci/partner-boundaries.json", env["FLOCI_SERVICES_IAM_PARTNER_PERMISSION_BOUNDARIES_PATH"]);
+    }
+
+    [Fact]
+    public void DisabledIamEmitsNoAwsTwoSixSettings()
+    {
+        var env = new IamConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_IAM_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_IAM_PARTNER_PERMISSION_BOUNDARIES_PATH", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_IAM_SEED_DEPLOYER_ACCESS_KEY_ID", env.Keys);
+    }
 }

@@ -25,11 +25,39 @@ public sealed record DsqlConfig : FlociServiceConfig
     /// <summary>Gets the docker network setting.</summary>
     public string? DockerNetwork { get; init; }
 
+    /// <summary>
+    /// Gets where cluster databases live: <see cref="DsqlBackend.Docker" /> (a PostgreSQL
+    /// container per cluster, the default) or <see cref="DsqlBackend.External" /> (a PostgreSQL
+    /// server that already runs).
+    /// </summary>
+    public DsqlBackend Backend { get; init; } = DsqlBackend.Docker;
+
+    /// <summary>
+    /// Gets the host of the PostgreSQL server of the external backend, or <see langword="null" />
+    /// (the default) to keep Floci's default.
+    /// </summary>
+    public string? ExternalHost { get; init; }
+
+    /// <summary>Gets the port of the PostgreSQL server of the external backend. Defaults to <c>5432</c>.</summary>
+    public int ExternalPort { get; init; } = 5432;
+
+    /// <summary>Gets the database Floci uses on the external PostgreSQL server. Defaults to <c>"postgres"</c>.</summary>
+    public string ExternalDatabase { get; init; } = "postgres";
+
+    /// <summary>Gets the role Floci connects to the external PostgreSQL server as. Defaults to <c>"postgres"</c>.</summary>
+    public string ExternalUsername { get; init; } = "postgres";
+
+    /// <summary>
+    /// Gets the password of the role Floci connects to the external PostgreSQL server as, or
+    /// <see langword="null" /> (the default) to keep Floci's default.
+    /// </summary>
+    public string? ExternalPassword { get; init; }
+
     /// <inheritdoc />
     protected override string ServiceKey => "DSQL";
 
     /// <inheritdoc />
-    internal override bool RequiresDockerAccess => !Mock;
+    internal override bool RequiresDockerAccess => !Mock && Backend == DsqlBackend.Docker;
 
     /// <inheritdoc />
     // DsqlEndpoint binds this listener inside the emulator and routes each connection to
@@ -53,5 +81,26 @@ public sealed record DsqlConfig : FlociServiceConfig
         {
             env[prefix + "DOCKER_NETWORK"] = DockerNetwork;
         }
+        env[prefix + "BACKEND"] = Backend == DsqlBackend.External ? "external" : "docker";
+        if (ExternalHost is not null)
+        {
+            env[prefix + "EXTERNAL_HOST"] = ExternalHost;
+        }
+        env[prefix + "EXTERNAL_PORT"] = ExternalPort.ToString(CultureInfo.InvariantCulture);
+        env[prefix + "EXTERNAL_DATABASE"] = ExternalDatabase;
+        env[prefix + "EXTERNAL_USERNAME"] = ExternalUsername;
+        if (ExternalPassword is not null)
+        {
+            env[prefix + "EXTERNAL_PASSWORD"] = ExternalPassword;
+        }
     }
+}
+
+/// <summary>Where Floci's DSQL emulation keeps cluster databases.</summary>
+public enum DsqlBackend
+{
+    /// <summary>A PostgreSQL container per cluster, which needs the Docker socket.</summary>
+    Docker,
+    /// <summary>A PostgreSQL server that already runs, named by the <c>External*</c> settings.</summary>
+    External
 }

@@ -95,4 +95,36 @@ public sealed class RdsConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_RDS_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_RDS_PROXY_BASE_PORT", env.Keys);
     }
+
+    [Fact]
+    public void DefaultRdsAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new RdsConfig().BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT"]);
+        Assert.Equal("false", env["FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC"]);
+    }
+
+    [Fact]
+    public void CustomRdsAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new RdsConfig
+        {
+            AdvertiseRequestedPort = true,
+            EndpointsInVpc = true,
+        }.BuildEnvironment();
+
+        Assert.Equal("true", env["FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT"]);
+        Assert.Equal("true", env["FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC"]);
+    }
+
+    [Fact]
+    public void DisabledRdsEmitsNoAwsTwoSixSettings()
+    {
+        var env = new RdsConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_RDS_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", env.Keys);
+    }
 }

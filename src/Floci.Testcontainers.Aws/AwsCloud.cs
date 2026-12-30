@@ -24,7 +24,7 @@ public static class AwsCloud
         {
             new SocketService("AMAZONMQ", Mockable: true),
             new SocketService("DOCDB", Mockable: true),
-            new SocketService("DSQL", Mockable: true),
+            new SocketService("DSQL", Mockable: true) { Condition = setting => !string.Equals(setting("BACKEND"), "external", StringComparison.OrdinalIgnoreCase) },
             new SocketService("KINESIS_ANALYTICS", Mockable: true),
             new SocketService("MEMORYDB", Mockable: true),
             new SocketService("MWAA", Mockable: true),
@@ -42,6 +42,8 @@ public static class AwsCloud
             new SocketService("ELASTICACHE"),
             new SocketService("EMR") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
             new SocketService("EMRSERVERLESS") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
+            new SocketService("EMRCONTAINERS") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
+            new SocketService("GLUE") { Condition = setting => string.Equals(setting("RUNNER_MODE"), "docker", StringComparison.OrdinalIgnoreCase) },
             new SocketService("LAMBDA"),
             new SocketService("MSK", Mockable: true),
             new SocketService("NEPTUNE"),

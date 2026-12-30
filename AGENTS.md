@@ -276,7 +276,9 @@ Every cloud calls the same contract (`ControlPlanePaths.Contract`):
   `Build()` mounts `/var/run/docker.sock` from the final env, so it is on by default) and `FixedHostPorts` (publishes ports **1:1**, since Floci
   returns `endpoint=localhost:<port>` literally). `WithServiceConfig` publishes the ports; `Build()` mounts the socket.
   ECS and EC2 also support a `Mock` mode (`RequiresDockerAccess => !Mock`) that returns RUNNING
-  without spawning containers — used by their tests for determinism. Hard-won gotchas:
+  without spawning containers — used by their tests for determinism. As in Java, EMR, EMR
+  Serverless, EMR Containers and Glue need the socket only in the `docker` runner mode, and DSQL
+  only with the `Docker` backend (`Backend = DsqlBackend.External` uses a running PostgreSQL). Hard-won gotchas:
   - **macOS port 7000 collision**: Control Center / AirPlay Receiver listens on `*:7000`, so the
     default RDS `ProxyBasePort = 7000` is intercepted by the OS on a Mac. Tests use `7010`.
   - **Connect via `127.0.0.1`, not `localhost`** — avoids the client resolving to IPv6 (`::1`).
