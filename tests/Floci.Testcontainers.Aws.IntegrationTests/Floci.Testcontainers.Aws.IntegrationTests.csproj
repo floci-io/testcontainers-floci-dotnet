@@ -40,6 +40,7 @@
     <PackageReference Include="AWSSDK.EKS" Version="4.1.100" />
     <PackageReference Include="AWSSDK.ElastiCache" Version="4.1.100" />
     <PackageReference Include="AWSSDK.ElasticMapReduce" Version="4.1.100" />
+    <PackageReference Include="AWSSDK.EMRContainers" Version="4.1.100" />
     <PackageReference Include="AWSSDK.ElasticLoadBalancingV2" Version="4.1.100" />
     <PackageReference Include="AWSSDK.EventBridge" Version="4.1.100" />
     <PackageReference Include="AWSSDK.Glue" Version="4.1.100" />

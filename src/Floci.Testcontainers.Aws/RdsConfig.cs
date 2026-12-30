@@ -97,6 +97,10 @@ public sealed record RdsConfig : FlociServiceConfig
     /// Gets a value indicating whether <c>Describe*</c> reports the port a client requested
     /// instead of the proxy port. Defaults to <see langword="false" />.
     /// </summary>
+    /// <remarks>
+    /// This changes only what <c>Describe*</c> reports; the proxy still listens on its own port, so
+    /// keep it off when using the described endpoint as a connection string.
+    /// </remarks>
     public bool AdvertiseRequestedPort { get; init; } = false;
 
     /// <summary>

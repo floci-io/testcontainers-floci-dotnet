@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using JetBrains.Annotations;
 
 namespace Floci.Testcontainers.Aws;
@@ -34,7 +35,9 @@ public sealed record DsqlConfig : FlociServiceConfig
 
     /// <summary>
     /// Gets the host of the PostgreSQL server of the external backend, or <see langword="null" />
-    /// (the default) to keep Floci's default.
+    /// (the default) to omit <c>FLOCI_SERVICES_DSQL_EXTERNAL_HOST</c>. Floci has no default host,
+    /// so the external backend (when not mocked) needs this set to a PostgreSQL server reachable
+    /// from the emulator container.
     /// </summary>
     public string? ExternalHost { get; init; }
 
@@ -49,9 +52,32 @@ public sealed record DsqlConfig : FlociServiceConfig
 
     /// <summary>
     /// Gets the password of the role Floci connects to the external PostgreSQL server as, or
-    /// <see langword="null" /> (the default) to keep Floci's default.
+    /// <see langword="null" /> (the default) to keep Floci's default. <c>ToString()</c> prints
+    /// it as <c>***</c>; the container still receives the real value.
     /// </summary>
     public string? ExternalPassword { get; init; }
+
+    /// <inheritdoc />
+    // Redacts ExternalPassword from the compiler-generated ToString(); the emitted env is unchanged.
+    protected override bool PrintMembers(StringBuilder builder)
+    {
+        if (base.PrintMembers(builder))
+        {
+            builder.Append(", ");
+        }
+        builder.Append("Mock = ").Append(Mock);
+        builder.Append(", Port = ").Append(Port);
+        builder.Append(", EndpointSuffix = ").Append(EndpointSuffix);
+        builder.Append(", Image = ").Append(Image);
+        builder.Append(", DockerNetwork = ").Append(DockerNetwork);
+        builder.Append(", Backend = ").Append(Backend);
+        builder.Append(", ExternalHost = ").Append(ExternalHost);
+        builder.Append(", ExternalPort = ").Append(ExternalPort);
+        builder.Append(", ExternalDatabase = ").Append(ExternalDatabase);
+        builder.Append(", ExternalUsername = ").Append(ExternalUsername);
+        builder.Append(", ExternalPassword = ").Append(ExternalPassword is null ? null : "***");
+        return true;
+    }
 
     /// <inheritdoc />
     protected override string ServiceKey => "DSQL";

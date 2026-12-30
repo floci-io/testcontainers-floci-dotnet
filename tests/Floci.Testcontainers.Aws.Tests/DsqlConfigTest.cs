@@ -69,4 +69,29 @@ public sealed class DsqlConfigTest
         Assert.False(new DsqlConfig { Backend = DsqlBackend.External }.RequiresDockerAccess);
         Assert.False(new DsqlConfig { Mock = true }.RequiresDockerAccess);
     }
+
+    [Fact]
+    public void ToStringRedactsExternalPasswordButEnvKeepsIt()
+    {
+        const string password = "s3cr3t-Dsql-Pa55word-7f1c";
+        var config = new DsqlConfig
+        {
+            Backend = DsqlBackend.External,
+            ExternalHost = "db.internal",
+            ExternalPassword = password,
+        };
+
+        var printed = config.ToString();
+        Assert.DoesNotContain(password, printed);
+        Assert.Contains("ExternalPassword = ***", printed);
+        Assert.Contains("ExternalHost = db.internal", printed);
+        Assert.Contains("Enabled = True", printed);
+        Assert.Equal(password, config.BuildEnvironment()["FLOCI_SERVICES_DSQL_EXTERNAL_PASSWORD"]);
+    }
+
+    [Fact]
+    public void ToStringShowsUnsetExternalPasswordAsEmpty()
+    {
+        Assert.DoesNotContain("***", new DsqlConfig().ToString());
+    }
 }
