@@ -43,4 +43,32 @@ public sealed class S3ConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_S3_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_S3_DEFAULT_PRESIGN_EXPIRY_SECONDS", env.Keys);
     }
+
+    [Fact]
+    public void DefaultS3AwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new S3Config().BuildEnvironment();
+
+        Assert.Equal("true", env["FLOCI_SERVICES_S3_REGION_REDIRECT"]);
+    }
+
+    [Fact]
+    public void CustomS3AwsTwoSixSettingsAreEmitted()
+    {
+        var env = new S3Config
+        {
+            RegionRedirect = false,
+        }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_S3_REGION_REDIRECT"]);
+    }
+
+    [Fact]
+    public void DisabledS3EmitsNoAwsTwoSixSettings()
+    {
+        var env = new S3Config { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_S3_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_S3_REGION_REDIRECT", env.Keys);
+    }
 }

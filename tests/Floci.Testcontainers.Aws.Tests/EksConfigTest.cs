@@ -92,4 +92,44 @@ public sealed class EksConfigTest
         Assert.DoesNotContain("FLOCI_SERVICES_EKS_MOCK", env.Keys);
         Assert.DoesNotContain("FLOCI_SERVICES_EKS_PROVIDER", env.Keys);
     }
+
+    [Fact]
+    public void DefaultEksAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new EksConfig().BuildEnvironment();
+
+        Assert.Equal("rancher/local-path-provisioner:v0.0.35", env["FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE"]);
+        Assert.Equal("rancher/mirrored-library-busybox:1.37.0", env["FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE"]);
+        Assert.Equal("false", env["FLOCI_SERVICES_EKS_VPC_POD_NETWORK"]);
+        Assert.Equal("2", env["FLOCI_SERVICES_EKS_VPC_POD_PREFIXES"]);
+    }
+
+    [Fact]
+    public void CustomEksAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new EksConfig
+        {
+            BlockStorageProvisionerImage = "registry.internal/local-path-provisioner:v1",
+            BlockStorageHelperImage = "registry.internal/busybox:1",
+            VpcPodNetwork = true,
+            VpcPodPrefixes = 4,
+        }.BuildEnvironment();
+
+        Assert.Equal("registry.internal/local-path-provisioner:v1", env["FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE"]);
+        Assert.Equal("registry.internal/busybox:1", env["FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE"]);
+        Assert.Equal("true", env["FLOCI_SERVICES_EKS_VPC_POD_NETWORK"]);
+        Assert.Equal("4", env["FLOCI_SERVICES_EKS_VPC_POD_PREFIXES"]);
+    }
+
+    [Fact]
+    public void DisabledEksEmitsNoAwsTwoSixSettings()
+    {
+        var env = new EksConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_EKS_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_EKS_VPC_POD_NETWORK", env.Keys);
+        Assert.DoesNotContain("FLOCI_SERVICES_EKS_VPC_POD_PREFIXES", env.Keys);
+    }
 }

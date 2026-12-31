@@ -49,6 +49,19 @@ public sealed record ElastiCacheConfig : FlociServiceConfig
     public string? DockerNetwork { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether Redis and Valkey replication groups are started and
+    /// snapshotted the way an image without a shell and CLI needs. Defaults to
+    /// <see langword="false" />.
+    /// </summary>
+    public bool ShellLessBackend { get; init; } = false;
+
+    /// <summary>
+    /// Gets the name of the snapshot file the server loads from its data directory at startup.
+    /// Defaults to <c>"dump.rdb"</c>.
+    /// </summary>
+    public string ShellLessBackendDbfilename { get; init; } = "dump.rdb";
+
+    /// <summary>
     /// Gets the highest port in the ElastiCache proxy port range.
     /// </summary>
     public int ProxyMaxPort => PortRange.Maximum(ProxyBasePort, ProxyPortsCount);
@@ -70,6 +83,8 @@ public sealed record ElastiCacheConfig : FlociServiceConfig
         env[prefix + "PROXY_MAX_PORT"] = ProxyMaxPort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "DEFAULT_IMAGE"] = Image;
         env[prefix + "DEFAULT_MEMCACHED_IMAGE"] = MemcachedImage;
+        env[prefix + "SHELL_LESS_BACKEND"] = ShellLessBackend ? "true" : "false";
+        env[prefix + "SHELL_LESS_BACKEND_DBFILENAME"] = ShellLessBackendDbfilename;
 
         if (!string.IsNullOrEmpty(DockerNetwork))
         {

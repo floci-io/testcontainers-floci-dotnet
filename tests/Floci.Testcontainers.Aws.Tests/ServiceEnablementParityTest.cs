@@ -30,7 +30,6 @@ public sealed class ServiceEnablementParityTest
         new object[] { new EfsConfig(), "EFS" },
         new object[] { new ElasticBeanstalkConfig(), "ELASTICBEANSTALK" },
         new object[] { new EventBridgeV2Config(), "EVENTBRIDGEV2" },
-        new object[] { new FisConfig(), "FIS" },
         new object[] { new GlobalAcceleratorConfig(), "GLOBALACCELERATOR" },
         new object[] { new GuardDutyConfig(), "GUARDDUTY" },
         new object[] { new Inspector2Config(), "INSPECTOR2" },

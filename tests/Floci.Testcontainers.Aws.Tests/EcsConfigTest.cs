@@ -70,4 +70,32 @@ public sealed class EcsConfigTest
         Assert.Equal("false", env["FLOCI_SERVICES_ECS_ENABLED"]);
         Assert.DoesNotContain("FLOCI_SERVICES_ECS_MOCK", env.Keys);
     }
+
+    [Fact]
+    public void DefaultEcsAwsTwoSixSettingsMatchUpstream()
+    {
+        var env = new EcsConfig().BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK"]);
+    }
+
+    [Fact]
+    public void CustomEcsAwsTwoSixSettingsAreEmitted()
+    {
+        var env = new EcsConfig
+        {
+            SharedTaskNetwork = true,
+        }.BuildEnvironment();
+
+        Assert.Equal("true", env["FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK"]);
+    }
+
+    [Fact]
+    public void DisabledEcsEmitsNoAwsTwoSixSettings()
+    {
+        var env = new EcsConfig { Enabled = false }.BuildEnvironment();
+
+        Assert.Equal("false", env["FLOCI_SERVICES_ECS_ENABLED"]);
+        Assert.DoesNotContain("FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK", env.Keys);
+    }
 }

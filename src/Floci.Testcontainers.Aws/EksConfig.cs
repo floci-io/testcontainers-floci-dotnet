@@ -70,6 +70,30 @@ public sealed record EksConfig : FlociServiceConfig
     public bool IamAuthWebhook { get; init; } = true;
 
     /// <summary>
+    /// Gets the local-path provisioner image that serves EKS Auto Mode block storage. Defaults to
+    /// <c>"rancher/local-path-provisioner:v0.0.35"</c>.
+    /// </summary>
+    public string BlockStorageProvisionerImage { get; init; } = "rancher/local-path-provisioner:v0.0.35";
+
+    /// <summary>
+    /// Gets the image of the helper pods the block storage provisioner runs to create and remove
+    /// volumes. Defaults to <c>"rancher/mirrored-library-busybox:1.37.0"</c>.
+    /// </summary>
+    public string BlockStorageHelperImage { get; init; } = "rancher/mirrored-library-busybox:1.37.0";
+
+    /// <summary>
+    /// Gets a value indicating whether pods get addresses from IPv4 <c>/28</c> prefixes of their
+    /// node's subnet, as VPC CNI prefix delegation does. Defaults to <see langword="false" />.
+    /// </summary>
+    public bool VpcPodNetwork { get; init; } = false;
+
+    /// <summary>
+    /// Gets how many <c>/28</c> prefixes a node holds with <see cref="VpcPodNetwork" />.
+    /// Defaults to <c>2</c>.
+    /// </summary>
+    public int VpcPodPrefixes { get; init; } = 2;
+
+    /// <summary>
     /// Gets the highest port in the EKS API server port range.
     /// </summary>
     public int ApiServerMaxPort => PortRange.Maximum(ApiServerBasePort, ApiServerPortsCount);
@@ -98,6 +122,10 @@ public sealed record EksConfig : FlociServiceConfig
         env[prefix + "API_SERVER_MAX_PORT"] = ApiServerMaxPort.ToString(CultureInfo.InvariantCulture);
         env[prefix + "ENDPOINT_MODE"] = EndpointMode;
         env[prefix + "IAM_AUTH_WEBHOOK"] = IamAuthWebhook ? "true" : "false";
+        env[prefix + "BLOCK_STORAGE_PROVISIONER_IMAGE"] = BlockStorageProvisionerImage;
+        env[prefix + "BLOCK_STORAGE_HELPER_IMAGE"] = BlockStorageHelperImage;
+        env[prefix + "VPC_POD_NETWORK"] = VpcPodNetwork ? "true" : "false";
+        env[prefix + "VPC_POD_PREFIXES"] = VpcPodPrefixes.ToString(CultureInfo.InvariantCulture);
 
         if (!string.IsNullOrEmpty(DockerNetwork))
         {

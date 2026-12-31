@@ -78,6 +78,12 @@ public sealed record EcsConfig : FlociServiceConfig
     /// <summary>Gets allow privileged containers; null preserves the emulator default.</summary>
     public bool? AllowPrivilegedContainers { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the containers of an <c>awsvpc</c> task share one network
+    /// namespace. Defaults to <see langword="false" />.
+    /// </summary>
+    public bool SharedTaskNetwork { get; init; } = false;
+
     /// <inheritdoc />
     protected override string ServiceKey => "ECS";
 
@@ -106,6 +112,7 @@ public sealed record EcsConfig : FlociServiceConfig
         env[prefix + "MOCK"] = Mock ? "true" : "false";
         env[prefix + "DEFAULT_MEMORY_MB"] = MemoryMb.ToString(CultureInfo.InvariantCulture);
         env[prefix + "DEFAULT_CPU_UNITS"] = CpuUnits.ToString(CultureInfo.InvariantCulture);
+        env[prefix + "SHARED_TASK_NETWORK"] = SharedTaskNetwork ? "true" : "false";
 
         if (!string.IsNullOrEmpty(DockerNetwork))
         {

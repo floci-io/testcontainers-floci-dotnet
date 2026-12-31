@@ -54,6 +54,17 @@ public sealed record EcrConfig : FlociServiceConfig
     public string? DockerNetwork { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the background sweep that applies repository lifecycle
+    /// policies runs. Defaults to <see langword="true" />.
+    /// </summary>
+    public bool LifecycleSweepEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Gets how often the lifecycle sweep runs, in seconds. Defaults to <c>60</c>.
+    /// </summary>
+    public long LifecycleSweepIntervalSeconds { get; init; } = 60L;
+
+    /// <summary>
     /// Gets the highest port in the registry port range.
     /// </summary>
     public int RegistryMaxPort => PortRange.Maximum(RegistryBasePort, RegistryPortsCount);
@@ -74,6 +85,8 @@ public sealed record EcrConfig : FlociServiceConfig
         env[prefix + "TLS_ENABLED"] = TlsEnabled ? "true" : "false";
         env[prefix + "URI_STYLE"] = UriStyle;
         env[prefix + "KEEP_RUNNING_ON_SHUTDOWN"] = "false";
+        env[prefix + "LIFECYCLE_SWEEP_ENABLED"] = LifecycleSweepEnabled ? "true" : "false";
+        env[prefix + "LIFECYCLE_SWEEP_INTERVAL_SECONDS"] = LifecycleSweepIntervalSeconds.ToString(CultureInfo.InvariantCulture);
 
         if (!string.IsNullOrEmpty(DockerNetwork))
         {

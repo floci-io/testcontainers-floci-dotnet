@@ -30,6 +30,12 @@ public sealed record ElbV2Config : FlociServiceConfig
     /// </summary>
     public IReadOnlyList<int> ListenerPorts { get; init; } = Array.Empty<int>();
 
+    /// <summary>
+    /// Gets the minimum-zone policy for Application Load Balancer subnets. Defaults to
+    /// <see cref="ElbV2AlbZoneRule.Aws" />.
+    /// </summary>
+    public ElbV2AlbZoneRule AlbZoneRule { get; init; } = ElbV2AlbZoneRule.Aws;
+
     /// <inheritdoc />
     protected override string ServiceKey => "ELBV2";
 
@@ -40,5 +46,15 @@ public sealed record ElbV2Config : FlociServiceConfig
     protected override void AddSettings(IDictionary<string, string> env, string prefix)
     {
         env[prefix + "MOCK"] = Mock ? "true" : "false";
+        env[prefix + "ALB_ZONE_RULE"] = AlbZoneRule == ElbV2AlbZoneRule.AllowSingleZone ? "allow-single-zone" : "aws";
     }
+}
+
+/// <summary>The minimum-zone policy for Application Load Balancer subnets.</summary>
+public enum ElbV2AlbZoneRule
+{
+    /// <summary>Require subnets in at least two Availability Zones, as AWS does.</summary>
+    Aws,
+    /// <summary>Also accept subnets in a single Availability Zone (<c>allow-single-zone</c>).</summary>
+    AllowSingleZone
 }

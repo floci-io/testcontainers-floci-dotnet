@@ -1104,6 +1104,11 @@ public sealed class FlociBuilder : ContainerBuilder<FlociBuilder, FlociContainer
     /// <returns>The configured builder.</returns>
     public FlociBuilder WithEmrServerless(EmrServerlessConfig config) => WithServiceConfig(config);
 
+    /// <summary>Applies the EmrContainers (EMR on EKS) service settings.</summary>
+    /// <param name="config">The service settings.</param>
+    /// <returns>The configured builder.</returns>
+    public FlociBuilder WithEmrContainers(EmrContainersConfig config) => WithServiceConfig(config);
+
     /// <summary>Applies the KinesisAnalytics service settings.</summary>
     /// <param name="config">The service settings.</param>
     /// <returns>The configured builder.</returns>
