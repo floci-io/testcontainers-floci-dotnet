@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="OCI.DotNetSDK.Core" Version="156.0.0" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
-    <PackageReference Include="OCI.DotNetSDK.Tenantmanagercontrolplane" Version="156.0.0" />
+    <PackageReference Include="OCI.DotNetSDK.Tenantmanagercontrolplane" Version="157.0.0" />
     <PackageReference Include="OCI.DotNetSDK.Governancerulescontrolplane" Version="156.0.0" />
     <PackageReference Include="OCI.DotNetSDK.Psql" Version="156.0.0" />
     <!-- The OCI SDK asks for Newtonsoft.Json 12.0.3, which has a known vulnerability (GHSA-5crp-9r3c-p9vr). -->
