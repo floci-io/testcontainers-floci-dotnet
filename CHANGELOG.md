@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+
+### Features
+
+* **aws:** add the Floci AWS 2.6.0 settings and EMR Containers ([#228](https://github.com/floci-io/testcontainers-floci-dotnet/issues/228)) ([1442e3c](https://github.com/floci-io/testcontainers-floci-dotnet/commit/1442e3c530a928496914097a8b21d9f3463d8aeb))
+
 ## [1.4.0](https://github.com/floci-io/testcontainers-floci-dotnet/compare/v1.3.0...v1.4.0) (2026-12-29)
 
 
